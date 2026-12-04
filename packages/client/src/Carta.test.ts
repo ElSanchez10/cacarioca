@@ -32,10 +32,10 @@ describe('Carta', () => {
     }
   });
 
-  it('el comodín se reconoce por su nombre y su leyenda', () => {
+  it('el comodín se reconoce por su nombre, su retrato y su índice', () => {
     render(Carta, { carta: { id: 'comodin-1', tipo: 'comodin' } });
     const comodin = screen.getByRole('img', { name: 'Comodín' });
-    expect(comodin.textContent).toContain('Comodín');
+    expect(comodin.querySelector('.retrato img')).not.toBeNull();
     expect(comodin.textContent).toContain('★');
   });
 

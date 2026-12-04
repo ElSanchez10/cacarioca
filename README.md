@@ -54,12 +54,14 @@ Si el mazo se acaba, se rebaraja el pozo menos su carta de arriba. Si vuelve a a
 
 ### En la mesa
 
+- La mesa cabe en la pantalla sin bajar: arriba la barra con la ronda, el contrato y el turno; luego los rivales, el mazo y el pozo, los juegos bajados y, abajo, tu contrato, tu mano y los botones.
+- 💬 abre el chat (con un contador de mensajes sin leer); en pantallas anchas queda abierto al costado. «⋯» tiene el código de la sala, el sonido, el marcador y «Salir de la partida».
 - Toca el mazo o el pozo para robar.
 - Al empezar cada ronda se ve el reparto: las cartas llegan una a una.
-- Sobre tu mano están los bloques de tu contrato («Trío 1», «Escala 1»…). Elige cartas y toca «Poner aquí» (en el computador también puedes arrastrarlas). Tocar una carta del bloque la devuelve a la mano. El bloque se pone verde con «✓ Listo» cuando forma lo que pide; con todos listos, «Bajarme» se habilita. Nadie más ve tus bloques hasta que te bajas.
-- «Armar mi contrato» llena los bloques si tu mano ya alcanza.
+- Sobre tu mano están las bandejas de tu contrato («Trío 1», «Escala 1»…), con un hueco por carta. Elige cartas y toca la bandeja (en el computador también puedes arrastrarlas). Tocar una carta del bloque la devuelve a la mano. La bandeja se pone verde con «✓ Listo» cuando forma lo que pide; con todas listas, «Bajarme» se habilita. Nadie más ve tus bandejas hasta que te bajas.
+- «Armar» llena las bandejas si tu mano ya alcanza.
 - Con una sola carta elegida, «Botar» (o tocar el pozo) la bota. Si ya te bajaste, los juegos donde cabe se iluminan: toca «Aquí», «◀ Inicio» o «Final ▶» para acomodarla.
-- «Por número» y «Por palo» ordenan tu mano.
+- «Por número» y «Por palo» ordenan tu mano. Si no cabe en una fila, las cartas se enciman en dos.
 - Todo se puede hacer con el teclado: Tab para moverse y Enter o Espacio para elegir.
 
 ### Opciones de la sala

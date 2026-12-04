@@ -20,7 +20,7 @@
   {/if}
 </div>
 
-<main class="pagina">
+<main class={['pagina', (enMesa || terminada) && 'pagina-mesa']}>
   <div class={['columna', (enMesa || terminada) && 'columna-mesa']}>
     {#if estado.vista && estado.jugadorId}
       {#if terminada && partida}
@@ -42,6 +42,24 @@
 <style>
   .columna-mesa {
     max-width: var(--ancho-mesa);
+  }
+
+  /* La mesa ocupa justo el alto de la ventana, sin scroll de la página. */
+  .pagina-mesa {
+    height: 100dvh;
+    padding-block: var(--espacio-2);
+    padding-left: var(--espacio-2);
+  }
+
+  .pagina-mesa:not(:has(:global(.panel-lateral))) {
+    padding-right: var(--espacio-2);
+  }
+
+  .pagina-mesa .columna-mesa {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
   }
 
   .aviso-conexion {

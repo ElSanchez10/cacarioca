@@ -99,18 +99,18 @@ Definido en `packages/shared/src/salas.ts`. Las acciones del cliente llevan siem
 
   El sonido (`sonido.svelte.ts`) se sintetiza con Web Audio.
 - **Pantallas:** `Inicio` → `SalaEspera` → `Mesa`. Las elige `App.svelte` según la sala y la partida.
-- **Mesa** (`Mesa.svelte`):
-  - cabecera con la ronda, el contrato y de quién es el turno, con su tiempo;
-  - rivales (`Rival.svelte`) con su cantidad de cartas, si se bajaron y sus puntos;
+- **Mesa** (`Mesa.svelte`): una grilla del alto de la ventana (`App.svelte` quita el scroll de la página); solo la zona de juegos se desplaza si se llena. En celular horizontal pasa a dos columnas: la mesa a la izquierda y la zona propia a la derecha.
+  - barra con la ronda, el contrato y de quién es el turno, con su tiempo; el botón del chat abre `PanelChat.svelte` (al costado desde 1100 px) y «⋯» abre un menú con el código, el sonido, el marcador y la salida;
+  - rivales (`Rival.svelte`) en fichas compactas con su cantidad de cartas, si se bajaron y sus puntos;
   - mazo y pozo: se tocan para robar y, con una carta elegida, el pozo la bota;
   - últimas jugadas;
   - juegos de la mesa agrupados por jugador (`Juegos.svelte`); con una carta elegida, los juegos donde cabe se iluminan con un botón por punta y los demás se atenúan;
-  - la mano (`Mano.svelte`), que se ordena por número o por palo;
-  - bloques del contrato (`Bloques.svelte`, lógica en `bloques.ts`): uno por cada trío y escala de la ronda, sobre la mano. Se llenan eligiendo cartas y «Poner aquí», arrastrándolas o con «Armar mi contrato» (la `bajada` de la vista). Cada bloque se valida con `formarTrio` o `formarEscala` del motor, reexportados por `shared`, y se marca en verde con «✓ Listo». «Bajarme» se habilita cuando además `validarBajada` acepta los grupos; si no, se dice qué falta. Si el comodín de una escala cabe en las dos puntas, se elige cuál. Los bloques viven solo en el navegador;
+  - la mano (`Mano.svelte`), que se ordena por número o por palo; las cartas se enciman para caber en el ancho y pasan a dos filas cuando en una quedarían muy tapadas;
+  - bloques del contrato (`Bloques.svelte`, lógica en `bloques.ts`): una bandeja por cada trío y escala de la ronda, sobre la mano, con un hueco por carta. Se llenan eligiendo cartas y tocando la bandeja, arrastrándolas o con «Armar mi contrato» (la `bajada` de la vista). Cada bloque se valida con `formarTrio` o `formarEscala` del motor, reexportados por `shared`, y se marca en verde con «✓ Listo». «Bajarme» se habilita cuando además `validarBajada` acepta los grupos; si no, se dice qué falta. Si el comodín de una escala cabe en las dos puntas, se elige cuál. Los bloques viven solo en el navegador;
   - reparto animado al empezar cada ronda (cartas de la mano, dorsos de los rivales y luego el pozo), solo si nadie robó todavía, para no repetirlo al reconectarse;
-  - `FinRonda.svelte`: entre rondas, el resultado sobre la mesa con los puntos; al terminar, el ganador, el marcador y la revancha;
+  - `FinRonda.svelte`: entre rondas, el resultado en una capa encima de la mesa con los puntos; al terminar, el ganador, el marcador y la revancha;
   - `Marcador.svelte`: las 9 rondas con su contrato y los puntos de cada jugador.
-- **Cartas** (`Carta.svelte`): baraja inglesa con el estilo de Carecaca (fondo crema, índice en dos esquinas, palo al centro), comodín propio y dorso de Carioca en azul y rojo con un rombo y una «C». Variante mini para la mesa y los rivales. Los estados (elegida, cabe aquí, no disponible) llevan una marca o un rayado además del color.
+- **Cartas** (`Carta.svelte`): baraja inglesa con el estilo de Carecaca (fondo crema, índice en dos esquinas, palo al centro), comodín con un retrato (`assets/comodin.webp`) y dorso de Carioca en azul y rojo con un rombo y una «C». Variante mini para la mesa y los rivales. Los estados (elegida, cabe aquí, no disponible) llevan una marca o un rayado además del color.
 - **Paleta:** tapete azul profundo y acento rojo, con tokens en `:root` (`app.css`). El texto cumple contraste AA sobre el tapete y sobre las cartas.
 - **Movimiento:** las cartas entran y se reordenan con transiciones de Svelte. `movimiento.ts` las deja en 0 ms si el sistema pide reducir el movimiento.
 - **Accesibilidad:**
@@ -128,7 +128,7 @@ Definido en `packages/shared/src/salas.ts`. Las acciones del cliente llevan siem
 | `packages/server` | Registro de salas y sockets reales contra un servidor en un puerto libre, con reloj falso |
 | `packages/client` | Componentes (cartas, mesa, fin de ronda), textos y estado con jsdom, @testing-library/svelte y un socket falso |
 | `e2e/src` | Clientes por red contra el build (`mesa.ts`, con un jugador automático mínimo):<br>• arman la sala, cambian opciones, chatean, inician y cancelan;<br>• juegan partidas completas de 9 rondas con 2, 4 y 6 jugadores;<br>• se reconectan a mitad de ronda y dejan vencer un turno;<br>• terminan la partida y juegan la revancha.<br>En cada mensaje se comprueba que no llegue ninguna carta ajena ni del mazo, que las cantidades cuadren y que todos vean la misma mesa |
-| `e2e/navegador` | Playwright con Chromium:<br>• dos navegadores, uno a 360 px, arman la sala, chatean y pasan a la mesa;<br>• a 360 px, con mouse y solo con teclado, una jugadora roba, arma dos tríos, se baja, bota y acomoda, y un rival por red lo ve, sin desplazamiento horizontal |
+| `e2e/navegador` | Playwright con Chromium:<br>• dos navegadores, uno a 360 px, arman la sala, chatean y pasan a la mesa;<br>• a 360×740, con mouse y solo con teclado, una jugadora roba, arma dos tríos, se baja, bota y acomoda, y un rival por red lo ve, sin desplazamiento horizontal ni vertical |
 
 `npm test` corre las cuatro primeras; `npm run test:e2e`, las de `e2e` (requiere `npm run build`).
 

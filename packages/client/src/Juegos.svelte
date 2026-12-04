@@ -35,7 +35,7 @@
 </script>
 
 {#if grupos.length === 0}
-  <p class="ayuda">Todavía nadie se baja</p>
+  <p class="ayuda juegos-vacio">Todavía nadie se baja</p>
 {:else}
   <ul class="juegos-por-jugador">
     {#each grupos as grupo (grupo.jugador.id)}
@@ -87,19 +87,28 @@
 {/if}
 
 <style>
-  .juegos-por-jugador,
+  .juegos-por-jugador {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2) var(--espacio-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .juegos {
-    display: grid;
-    gap: var(--espacio-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .juegos-dueno {
-    margin-bottom: var(--espacio-1);
+    margin-bottom: 2px;
     color: var(--color-texto-atenuado);
-    font-size: var(--texto-xs);
+    font-size: 0.6875rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -109,9 +118,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--espacio-2);
+    gap: var(--espacio-1);
     min-width: 0;
-    padding: var(--espacio-1) var(--espacio-2);
+    padding: 2px;
     border: 2px solid transparent;
     border-radius: var(--radio-medio);
     transition: opacity var(--transicion);
@@ -134,7 +143,7 @@
   }
 
   .juego-carta + .juego-carta {
-    margin-left: calc(var(--ancho-mini) * -0.28);
+    margin-left: calc(var(--ancho-mini) * -0.4);
   }
 
   .juego-destinos {
@@ -144,8 +153,8 @@
 
   .juego-destino {
     width: auto;
-    min-height: 2.75rem;
-    padding: 0 var(--espacio-3);
-    font-size: var(--texto-s);
+    min-height: 2.25rem;
+    padding: 0 var(--espacio-2);
+    font-size: var(--texto-xs);
   }
 </style>

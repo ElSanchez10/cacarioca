@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Carta } from '@cacarioca/shared';
+  import retratoComodin from './assets/comodin.webp';
   import { sinRepeticion } from './teclado.js';
   import { nombreCarta, rangoDe, simboloPalo } from './textos.js';
 
@@ -53,9 +54,8 @@
   {#if carta === null}
     <span class="emblema"><span class="rombo"></span><b>C</b></span>
   {:else if carta.tipo === 'comodin'}
+    <span class="retrato"><img src={retratoComodin} alt="" draggable="false" /></span>
     <span class="indice">★</span>
-    <span class="centro">★</span>
-    <span class="leyenda">Comodín</span>
     <span class="indice indice-b">★</span>
   {:else}
     <span class="indice">{rangoDe(carta.numero)}<small>{simboloPalo(carta.palo)}</small></span>
@@ -182,40 +182,48 @@
   }
 
   .carta-mini .indice-b,
-  .carta-mini .centro,
-  .carta-mini .leyenda {
+  .carta-mini .centro {
     display: none;
   }
 
   .carta-comodin {
-    color: var(--color-palo-negro);
-    background:
-      radial-gradient(circle at 50% 50%, var(--color-carta-fondo) 0 34%, transparent 35%),
-      repeating-conic-gradient(
-        var(--color-dorso-raya) 0 15deg,
-        var(--color-carta-fondo) 15deg 30deg
-      );
+    color: var(--color-palo-rojo);
   }
 
-  .carta-comodin .centro {
-    font-size: calc(var(--w) * 0.4);
-  }
-
-  .leyenda {
+  .retrato {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 18%;
-    text-align: center;
-    font-size: calc(var(--w) * 0.13);
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    inset: calc(var(--w) * 0.07);
+    overflow: hidden;
+    border-radius: calc(var(--w) * 0.08);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
   }
 
-  .carta-comodin .indice,
-  .carta-comodin .centro {
-    text-shadow: 0 0 2px var(--color-carta-fondo);
+  .retrato img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .carta-mini .retrato {
+    inset: calc(var(--w) * 0.05);
+  }
+
+  /* El índice va sobre el retrato, en una pestaña del color de la carta. */
+  .carta-comodin .indice {
+    top: calc(var(--w) * 0.03);
+    left: calc(var(--w) * 0.03);
+    padding: calc(var(--w) * 0.04) calc(var(--w) * 0.06);
+    background: var(--color-carta-fondo);
+    border-radius: calc(var(--w) * 0.08);
+  }
+
+  .carta-comodin .indice-b {
+    top: auto;
+    left: auto;
+    right: calc(var(--w) * 0.03);
+    bottom: calc(var(--w) * 0.03);
   }
 
   .carta-dorso {

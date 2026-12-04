@@ -41,6 +41,7 @@ test('dos navegadores arman la sala, chatean y pasan a la mesa', async ({ browse
   await expect(beto.getByText('¡Tu turno!')).toBeVisible();
   await sinDesbordeHorizontal(beto);
 
+  await beto.getByRole('button', { name: 'Más opciones' }).click();
   await beto.getByRole('button', { name: 'Salir de la partida' }).click();
   await beto.getByRole('button', { name: 'Confirmar salida' }).click();
   await expect(ana.getByText('Beto salió y la partida se canceló')).toBeVisible();

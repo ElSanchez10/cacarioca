@@ -4,6 +4,9 @@
   import { bloqueListo, cartasDelBloque, nombreBloque, type Bloque } from './bloques.js';
   import { nombreCarta } from './textos.js';
 
+  /** Cartas que pide cada tipo de bloque. */
+  const MINIMO: Record<Bloque['tipo'], number> = { trio: 3, escala: 4, larga: 13 };
+
   let {
     bloques,
     porId,
@@ -30,16 +33,31 @@
     const id = evento.dataTransfer?.getData('text/plain');
     if (id && porId.has(id)) onponer(indice, [id]);
   }
+
+  function descripcion(bloque: Bloque): string {
+    if (bloque.tipo === 'trio') return '3 del mismo número';
+    if (bloque.tipo === 'escala') return '4 seguidas del mismo palo';
+    return bloque.larga === 'real'
+      ? 'Las 13 del As a la K, de un solo palo y sin comodines'
+      : 'Las 13 del As a la K, de cualquier palo, con comodines';
+  }
 </script>
 
 <div class="bloques" role="group" aria-labelledby="titulo-bloques">
-  <h3 id="titulo-bloques" class="bloques-titulo">Tu contrato</h3>
+  <h3 id="titulo-bloques" class="solo-lector">Tu contrato</h3>
   {#each bloques as bloque, i (i)}
     {@const nombre = nombreBloque(bloques, i)}
     {@const listo = bloqueListo(bloque, porId)}
     {@const cartas = cartasDelBloque(bloque, porId)}
+    {@const huecos = Math.max(MINIMO[bloque.tipo] - cartas.length, listo ? 0 : 1)}
     <div
-      class={['bloque', listo && 'bloque-listo', encima === i && 'bloque-encima']}
+      class={[
+        'bloque',
+        bloque.tipo === 'larga' && 'bloque-largo',
+        listo && 'bloque-listo',
+        elegidas > 0 && 'bloque-disponible',
+        encima === i && 'bloque-encima',
+      ]}
       role="group"
       aria-label={`${nombre}, ${listo ? 'listo' : 'sin completar'}`}
       data-bloque={nombre}
@@ -50,89 +68,92 @@
       ondragleave={() => (encima = null)}
       ondrop={(evento) => soltar(evento, i)}
     >
-      <p class="bloque-nombre">
-        {nombre}
-        {#if listo}<span class="bloque-estado">✓ Listo</span>{/if}
+      <button
+        type="button"
+        class="bloque-poner"
+        disabled={elegidas === 0}
+        aria-label={`Poner en ${nombre}`}
+        title={descripcion(bloque)}
+        onclick={() => onponer(i)}
+      ></button>
+      <p class="bloque-cabecera">
+        <span class="bloque-nombre">{nombre}</span>
+        <span class="bloque-estado">
+          {listo ? '✓ Listo' : elegidas > 0 ? '+ Poner' : `${cartas.length}/${MINIMO[bloque.tipo]}`}
+        </span>
       </p>
-      {#if cartas.length > 0}
-        <span class="bloque-cartas">
-          {#each cartas as carta (carta.id)}
+      <span class="bloque-cartas" style:--n={cartas.length + huecos}>
+        {#each cartas as carta (carta.id)}
+          <span class="bloque-carta">
             <Carta
               {carta}
               mini
               etiqueta={`Devolver ${nombreCarta(carta)} a la mano`}
               onactivar={() => ondevolver(carta.id)}
             />
-          {/each}
-        </span>
-      {:else}
-        <span class="bloque-vacio">
-          {bloque.tipo === 'trio'
-            ? '3 del mismo número'
-            : bloque.tipo === 'escala'
-              ? '4 seguidas del mismo palo'
-              : bloque.larga === 'real'
-                ? 'Las 13 del As a la K, de un solo palo y sin comodines'
-                : 'Las 13 del As a la K, de cualquier palo, con comodines'}
-        </span>
-      {/if}
+          </span>
+        {/each}
+        {#each { length: huecos }, h (h)}
+          <span class="bloque-carta hueco" aria-hidden="true"></span>
+        {/each}
+      </span>
       {#if bloque.tipo === 'escala' && comodinEnPunta(cartas)}
         <span class="bloque-punta" role="group" aria-label={`Comodín de ${nombre}`}>
           <button
             type="button"
-            class="boton boton-secundario"
+            aria-label="Comodín al inicio"
             aria-pressed={bloque.punta === 'abajo'}
             onclick={() => onpunta(i, 'abajo')}
           >
-            Comodín al inicio
+            ★ inicio
           </button>
           <button
             type="button"
-            class="boton boton-secundario"
+            aria-label="Comodín al final"
             aria-pressed={bloque.punta !== 'abajo'}
             onclick={() => onpunta(i, 'arriba')}
           >
-            Comodín al final
+            ★ final
           </button>
         </span>
       {/if}
-      <button
-        type="button"
-        class="boton boton-secundario bloque-poner"
-        disabled={elegidas === 0}
-        aria-label={`Poner en ${nombre}`}
-        onclick={() => onponer(i)}
-      >
-        Poner aquí
-      </button>
     </div>
   {/each}
 </div>
 
 <style>
   .bloques {
-    display: grid;
-    gap: var(--espacio-2);
-  }
-
-  .bloques-titulo {
-    font-family: var(--fuente-titulo);
-    font-size: var(--texto-m);
-    font-weight: 400;
+    display: flex;
+    justify-content: center;
+    gap: var(--espacio-1);
+    min-width: 0;
   }
 
   .bloque {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--espacio-2);
-    min-height: 3.5rem;
-    padding: var(--espacio-2);
+    position: relative;
+    display: grid;
+    flex: 1 1 0;
+    align-content: start;
+    max-width: calc(var(--ancho-mini) * 8);
+    gap: 2px;
+    min-width: 0;
+    padding: var(--espacio-1) var(--espacio-2) var(--espacio-2);
+    background: color-mix(in srgb, var(--tapete-oscuro) 45%, transparent);
     border: 2px dashed var(--borde-translucido);
     border-radius: var(--radio-medio);
     transition:
       border-color var(--transicion),
       background-color var(--transicion);
+  }
+
+  .bloque-largo {
+    max-width: none;
+  }
+
+  .bloque-disponible {
+    border-style: solid;
+    border-color: var(--color-foco);
+    background: color-mix(in srgb, var(--color-foco) 10%, transparent);
   }
 
   .bloque-encima {
@@ -141,57 +162,114 @@
   }
 
   .bloque-listo {
-    border: 3px solid var(--color-exito);
+    border: 2px solid var(--color-exito);
     background: var(--color-exito-fondo);
   }
 
-  .bloque-nombre {
+  /* Toda la bandeja es el botón para poner; las cartas y los botones de la punta van encima. */
+  .bloque-poner {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: inherit;
+    cursor: pointer;
+  }
+
+  .bloque-poner:disabled {
+    cursor: default;
+  }
+
+  .bloque-cabecera {
     display: flex;
-    flex-direction: column;
-    min-width: 4.5rem;
-    font-size: var(--texto-s);
-    font-weight: 800;
+    justify-content: space-between;
+    gap: var(--espacio-1);
+    min-width: 0;
+    color: var(--color-texto-atenuado);
+    font-size: 0.6875rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .bloque-nombre {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .bloque-estado {
-    color: var(--color-exito-texto);
-    font-size: var(--texto-xs);
+    flex-shrink: 0;
   }
 
+  .bloque-listo .bloque-estado {
+    color: var(--color-exito-texto);
+  }
+
+  .bloque-disponible:not(.bloque-listo) .bloque-estado {
+    color: var(--color-foco);
+  }
+
+  /* Las cartas se enciman lo justo para que todas quepan en el ancho de la bandeja. */
   .bloque-cartas {
     display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    flex: 1;
     min-width: 0;
+    pointer-events: none;
   }
 
-  .bloque-vacio {
-    flex: 1;
-    color: var(--color-texto-atenuado);
-    font-size: var(--texto-xs);
+  .bloque-carta {
+    position: relative;
+    flex-shrink: 0;
+    pointer-events: auto;
+  }
+
+  .bloque-carta + .bloque-carta {
+    margin-left: min(
+      calc(var(--ancho-mini) * -0.3),
+      calc((100% - var(--n) * var(--ancho-mini)) / max(var(--n) - 1, 1))
+    );
+  }
+
+  .bloque-carta.hueco + .bloque-carta.hueco {
+    margin-left: min(2px, calc((100% - var(--n) * var(--ancho-mini)) / max(var(--n) - 1, 1)));
+  }
+
+  .hueco {
+    width: var(--ancho-mini);
+    aspect-ratio: 5 / 7;
+    border: 1.5px dashed color-mix(in srgb, var(--color-texto-atenuado) 60%, transparent);
+    border-radius: calc(var(--ancho-mini) * 0.14);
+    pointer-events: none;
+  }
+
+  .bloque-disponible:not(.bloque-listo) .hueco {
+    border-color: var(--color-foco);
   }
 
   .bloque-punta {
+    position: relative;
     display: flex;
-    gap: var(--espacio-1);
+    gap: 2px;
   }
 
-  .bloque-punta .boton {
-    width: auto;
-    padding: 0 var(--espacio-2);
-    font-size: var(--texto-xs);
+  .bloque-punta button {
+    flex: 1;
+    min-height: 1.75rem;
+    padding: 0 var(--espacio-1);
+    background: var(--relleno-suave);
+    color: var(--color-texto);
+    border: 0;
+    border-radius: var(--radio-chico);
+    font: 800 0.6875rem / 1 var(--fuente-base);
+    cursor: pointer;
   }
 
-  .bloque-punta .boton[aria-pressed='true'] {
+  .bloque-punta button[aria-pressed='true'] {
     outline: 2px solid var(--color-primario);
     outline-offset: -2px;
-  }
-
-  .bloque-poner {
-    width: auto;
-    margin-left: auto;
-    padding: 0 var(--espacio-3);
-    font-size: var(--texto-s);
   }
 </style>

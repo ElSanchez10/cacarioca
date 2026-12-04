@@ -168,6 +168,10 @@ for (const modo of ['mouse', 'teclado'] as const) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(anchoSobrante).toBeLessThanOrEqual(0);
+      const altoSobrante = await ana.evaluate(
+        () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      );
+      expect(altoSobrante).toBeLessThanOrEqual(0);
     } finally {
       beto.cerrar();
     }
