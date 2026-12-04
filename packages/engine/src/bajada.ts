@@ -1,4 +1,12 @@
-import { avanzar, formarCombinacion, formarEscala, MIN_ESCALA, MIN_TRIO } from './combinaciones.js';
+import {
+  avanzar,
+  formarCombinacion,
+  formarEscala,
+  formarLarga,
+  MAX_ESCALA,
+  MIN_ESCALA,
+  MIN_TRIO,
+} from './combinaciones.js';
 import type { Carta, Combinacion, Contrato, GrupoBajada, Numero, Palo } from './tipos.js';
 import { PALOS } from './mazo.js';
 
@@ -76,12 +84,36 @@ function tomar(molde: Molde, libres: Carta[]): Carta[] | null {
   return elegidas;
 }
 
+/** Una carta de cada número del As a la K; en la real, todas de un mismo palo y sin comodines. */
+function buscarLarga(mano: readonly Carta[], real: boolean): Carta[] | null {
+  const normales = mano.filter((c): c is CartaNormal => c.tipo === 'normal');
+  const comodines = mano.filter((c) => c.tipo === 'comodin');
+  const palos: (Palo | null)[] = real ? [...PALOS] : [null];
+  for (const palo of palos) {
+    const elegidas: Carta[] = [];
+    const libres = real ? [] : [...comodines];
+    for (let n = 1; n <= MAX_ESCALA; n++) {
+      const carta =
+        normales.find((c) => c.numero === n && (palo === null || c.palo === palo)) ??
+        libres.shift();
+      if (!carta) break;
+      elegidas.push(carta);
+    }
+    if (elegidas.length === MAX_ESCALA) return elegidas;
+  }
+  return null;
+}
+
 /**
  * Busca en la mano una forma de bajar el contrato con combinaciones mínimas (tríos de 3 y
  * escalas de 4), sin repetir cartas. Devuelve los grupos listos para la acción `bajarse`, o
  * `null` si la mano no alcanza.
  */
 export function buscarBajada(mano: readonly Carta[], contrato: Contrato): GrupoBajada[] | null {
+  if (contrato.larga) {
+    const larga = buscarLarga(mano, contrato.larga === 'real');
+    return larga && [{ cartaIds: larga.map((c) => c.id) }];
+  }
   const { trios, escalas } = moldes(
     mano,
     mano.some((c) => c.tipo === 'comodin'),
@@ -157,6 +189,16 @@ export function validarBajada(
     return { ok: false, error: 'CARTA_NO_ESTA_EN_MANO' };
   }
   const combinaciones: Combinacion[] = [];
+  const { larga } = contrato;
+  if (larga) {
+    const [grupo, ...otros] = grupos;
+    if (!grupo || otros.length > 0) {
+      return { ok: false, error: 'CONTRATO_INCOMPLETO', trios: 0, escalas: grupos.length };
+    }
+    const combinacion = formarLarga(tomarDeMano(mano, grupo.cartaIds) ?? [], larga);
+    if (!combinacion) return { ok: false, error: 'COMBINACION_INVALIDA', grupo: 0 };
+    return { ok: true, combinaciones: [combinacion] };
+  }
   for (const [grupo, { cartaIds, punta }] of grupos.entries()) {
     const combinacion = formarCombinacion(tomarDeMano(mano, cartaIds) ?? [], punta);
     if (!combinacion) return { ok: false, error: 'COMBINACION_INVALIDA', grupo };

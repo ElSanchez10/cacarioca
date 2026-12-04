@@ -66,11 +66,11 @@
               checked={mostradas.segundosTurno === segundos}
               onchange={() => cambiar({ segundosTurno: segundos })}
             />
-            {segundos} s
+            {segundos === 0 ? 'Sin límite' : `${segundos} s`}
           </label>
         {/each}
       </fieldset>
-      <p id="ayuda-tiempo" class="ayuda">Si no juegas a tiempo, el servidor juega por ti</p>
+      <p id="ayuda-tiempo" class="ayuda">{reglasDeSala(mostradas)[0]?.detalle}</p>
     </div>
     {#if error}
       <p id="error-opciones" class="mensaje-error" role="alert">{error}</p>

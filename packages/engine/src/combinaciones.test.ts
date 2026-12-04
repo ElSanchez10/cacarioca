@@ -6,6 +6,7 @@ import {
   extender,
   formarCombinacion,
   formarEscala,
+  formarLarga,
   formarTrio,
   numerosDe,
 } from './combinaciones.js';
@@ -238,5 +239,41 @@ describe('propiedades', () => {
         },
       ),
     );
+  });
+});
+
+describe('formarLarga', () => {
+  const sucia = 'A♠ 2♥ 3♦ 4♣ 5♠ 6♥ 🃏 8♣ 9♠ 10♥ J♦ Q♣ K♠';
+  const real = 'K♥ Q♥ J♥ 10♥ 9♥ 8♥ 7♥ 6♥ 5♥ 4♥ 3♥ 2♥ A♥';
+
+  it('la escala sucia va del As a la K con palos mezclados y comodines en los huecos', () => {
+    const resultado = formarLarga(cartas(sucia), 'sucia');
+    expect(resultado).toMatchObject({ tipo: 'larga', larga: 'sucia' });
+    expect(resultado?.cartas[6]?.tipo).toBe('comodin');
+    expect(resultado && numerosDe(resultado)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(formarLarga(cartas('🃏 🃏 3♦ 4♣ 5♠ 6♥ 7♠ 8♣ 9♠ 10♥ J♦ Q♣ K♠'), 'sucia')).not.toBeNull();
+  });
+
+  it('la escala real es de un solo palo y sin comodines, aunque llegue desordenada', () => {
+    const resultado = formarLarga(cartas(real), 'real');
+    expect(resultado?.cartas.map((c) => (c.tipo === 'normal' ? c.numero : 0))).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+    ]);
+    expect(formarLarga(cartas(sucia), 'real')).toBeNull();
+    expect(formarLarga(cartas(real.replace('7♥', '🃏')), 'real')).toBeNull();
+  });
+
+  it.each([
+    ['menos de 13 cartas', 'A♠ 2♥ 3♦ 4♣ 5♠ 6♥ 7♦ 8♣ 9♠ 10♥ J♦ Q♣'],
+    ['un número repetido', 'A♠ A♥ 3♦ 4♣ 5♠ 6♥ 7♦ 8♣ 9♠ 10♥ J♦ Q♣ K♠'],
+  ])('rechaza %s', (_caso, texto) => {
+    expect(formarLarga(cartas(texto), 'sucia')).toBeNull();
+  });
+
+  it('una escala larga bajada no acepta más cartas', () => {
+    const larga = formarLarga(cartas(sucia), 'sucia');
+    if (!larga) throw new Error('escala inválida');
+    expect(extender(larga, carta('🃏'))).toBeNull();
+    expect(extender(larga, carta('7♠'), 'abajo')).toBeNull();
   });
 });

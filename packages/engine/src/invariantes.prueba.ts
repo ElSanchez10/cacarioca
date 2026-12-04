@@ -42,7 +42,22 @@ function todasLasCartas(estado: Estado): Carta[] {
 
 function problemasDelJuego(juego: Juego): string[] {
   const comodines = juego.cartas.filter((c) => c.tipo === 'comodin').length;
-  if (comodines > 1) return [`el juego ${juego.id} tiene ${comodines} comodines`];
+  if (comodines > 1 && juego.tipo !== 'larga') {
+    return [`el juego ${juego.id} tiene ${comodines} comodines`];
+  }
+  if (juego.tipo === 'larga') {
+    if (juego.cartas.length !== MAX_ESCALA)
+      return [`la escala larga ${juego.id} no tiene 13 cartas`];
+    const palos = new Set(juego.cartas.flatMap((c) => (c.tipo === 'normal' ? [c.palo] : [])));
+    if (juego.larga === 'real' && (comodines > 0 || palos.size > 1)) {
+      return [`la escala real ${juego.id} mezcla palos o lleva comodín`];
+    }
+    return juego.cartas.flatMap((c, i) =>
+      c.tipo === 'normal' && c.numero !== i + 1
+        ? [`la escala ${juego.id} tiene ${c.id} fuera de lugar`]
+        : [],
+    );
+  }
   if (juego.tipo === 'trio') {
     if (juego.cartas.length < MIN_TRIO) return [`el trío ${juego.id} tiene menos de 3 cartas`];
     return juego.cartas.some((c) => c.tipo === 'normal' && c.numero !== juego.numero)

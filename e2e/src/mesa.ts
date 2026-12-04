@@ -1,10 +1,11 @@
-import type {
-  Accion,
-  Carta,
-  ClientToServerEvents,
-  Contrato,
-  ServerToClientEvents,
-  VistaPublica,
+import {
+  RONDAS,
+  type Accion,
+  type Carta,
+  type ClientToServerEvents,
+  type Contrato,
+  type ServerToClientEvents,
+  type VistaPublica,
 } from '@cacarioca/shared';
 import { io, type Socket } from 'socket.io-client';
 
@@ -95,6 +96,19 @@ function puntosDe(carta: Carta): number {
 function utilidad(carta: Carta, mano: readonly Carta[], contrato: Contrato): number {
   if (carta.tipo === 'comodin') return Number.POSITIVE_INFINITY;
   const normales = mano.filter((c) => c.tipo === 'normal');
+  if (contrato.larga) {
+    // Sirve la primera carta de cada número; en la real, más cuantos más números tenga su palo.
+    const repetida = normales.some(
+      (c) =>
+        c.id !== carta.id &&
+        c.numero === carta.numero &&
+        (contrato.larga === 'sucia' || c.palo === carta.palo) &&
+        normales.indexOf(c) < normales.indexOf(carta),
+    );
+    if (repetida) return 0;
+    if (contrato.larga === 'sucia') return 1;
+    return new Set(normales.filter((c) => c.palo === carta.palo).map((c) => c.numero)).size;
+  }
   const mismoNumero = normales.filter((c) => c.numero === carta.numero);
   const posicion = mismoNumero.findIndex((c) => c.id === carta.id);
   const duplicada = mismoNumero.some((c, i) => i < posicion && c.palo === carta.palo);
@@ -263,7 +277,7 @@ export function diferenciasEntreJugadores(jugadores: readonly JugadorDePrueba[])
 
 /**
  * Problemas acumulados, diferencias entre jugadores y que todos vean el mismo ganador, con
- * las 7 rondas jugadas y menos puntos que nadie.
+ * todas las rondas jugadas y menos puntos que nadie.
  */
 export function problemasAlTerminar(mesa: Mesa): string[] {
   const problemas = [...mesa.problemas, ...diferenciasEntreJugadores(mesa.jugadores)];
@@ -277,7 +291,7 @@ export function problemasAlTerminar(mesa: Mesa): string[] {
     problemas.push(`ganadores vistos: ${[...ganadores].join(', ')}`);
   }
   const vista = mesa.jugadores[0]?.vista;
-  if (vista?.resultados.length !== 7) {
+  if (vista?.resultados.length !== RONDAS) {
     problemas.push(`se jugaron ${vista?.resultados.length ?? 0} rondas`);
   }
   const minimo = Math.min(...(vista?.jugadores.map((j) => j.puntos) ?? []));

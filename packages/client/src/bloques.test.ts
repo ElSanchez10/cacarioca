@@ -90,3 +90,24 @@ describe('bloques', () => {
     ]);
   });
 });
+
+describe('bloques de escala larga', () => {
+  const trece = Array.from({ length: 13 }, (_, i) => normal(i % 2 ? 'picas' : 'corazones', i + 1));
+  const deTrece = new Map(trece.map((c) => [c.id, c]));
+
+  it('la ronda de escala sucia tiene un solo bloque, que se marca listo con las 13', () => {
+    const [bloque, ...otros] = bloquesPara({ trios: 0, escalas: 0, larga: 'sucia' });
+    expect(otros).toEqual([]);
+    expect(nombreBloque([bloque!], 0)).toBe('Escala sucia');
+    expect(bloqueListo({ ...bloque!, cartaIds: trece.map((c) => c.id) }, deTrece)).toBe(true);
+    expect(bloqueListo({ ...bloque!, cartaIds: trece.slice(1).map((c) => c.id) }, deTrece)).toBe(
+      false,
+    );
+  });
+
+  it('en la escala real los palos mezclados no sirven', () => {
+    const [bloque] = bloquesPara({ trios: 0, escalas: 0, larga: 'real' });
+    expect(nombreBloque([bloque!], 0)).toBe('Escala real');
+    expect(bloqueListo({ ...bloque!, cartaIds: trece.map((c) => c.id) }, deTrece)).toBe(false);
+  });
+});

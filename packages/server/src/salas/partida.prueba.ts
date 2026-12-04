@@ -1,16 +1,16 @@
-import type { Carta, Estado } from '@cacarioca/engine';
+import { RONDAS, type Carta, type Estado } from '@cacarioca/engine';
 
 const CINCO: Carta = { id: 'picas-5-1', tipo: 'normal', palo: 'picas', numero: 5 };
 
 /**
- * Deja la partida a un paso de terminar: en la ronda 7, `ganadorId` ya bajado, con el turno, ya
+ * Deja la partida a un paso de terminar: en la última ronda, `ganadorId` ya bajado, con el turno, ya
  * robó y le queda una sola carta por botar; los demás llevan 100 puntos. Devuelve la acción
  * que la termina.
  */
 export function aUnPasoDelFinal(partida: Estado, ganadorId: string) {
   const estado: Estado = {
     ...partida,
-    ronda: 7,
+    ronda: RONDAS,
     paso: 'jugar',
     turno: partida.jugadores.findIndex((j) => j.id === ganadorId),
     jugadores: partida.jugadores.map((j) =>

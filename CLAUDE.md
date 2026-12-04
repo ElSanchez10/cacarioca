@@ -32,7 +32,7 @@ packages/
 e2e/        # @cacarioca/e2e — Socket.IO test clients and Playwright browser tests against the server build
 ```
 
-All game rules live only in `packages/engine`. The client never decides rules. Full description (packages, Socket.IO contract, client, tests, CI) in `docs/ARQUITECTURA.md`. The Carioca rules are planned in `agent-docs/tickets/`; the engine is complete (deal, combinations, turn, scoring, 7 rounds) and the client table plays it.
+All game rules live only in `packages/engine`. The client never decides rules. Full description (packages, Socket.IO contract, client, tests, CI) in `docs/ARQUITECTURA.md`. The Carioca rules are planned in `agent-docs/tickets/`; the engine is complete (deal, combinations, turn, scoring, 9 rounds including the 13-card escala sucia and escala real) and the client table plays it.
 
 - **Engine:** pure reducer `aplicar(estado, jugadorId, accion) → { estado, eventos }`; `vistaPara` builds each player's view; `accionAutomatica` plays for whoever runs out of time.
 - **Server:** rooms in memory (`src/salas/registro.ts`, synchronous) and Socket.IO handlers (`src/salas/sockets.ts`) that validate every client event with the zod schemas of `shared`. Room options (turn time), chat and rematch votes live in the room.

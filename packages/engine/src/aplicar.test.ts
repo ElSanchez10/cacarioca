@@ -479,6 +479,28 @@ describe('fin de ronda y de partida', () => {
     expect(estado.rebarajadas).toBe(1);
   });
 
+  it('en la ronda 8, quien se baja con la escala sucia de 13 cartas sale y gana la ronda', () => {
+    const estado = listaParaJugar('A♠ 2♥ 3♦ 4♣ 5♠ 6♥ 🃏 8♣ 9♠ 10♥ J♦ Q♣ K♠', { ronda: 8 });
+    const { estado: despues, eventos } = aplicado(estado, 'a', {
+      tipo: 'bajarse',
+      grupos: [{ cartaIds: ids(estado, 'a', ...Array.from({ length: 13 }, (_, i) => i)) }],
+    });
+
+    expect(despues.juegos[0]).toMatchObject({ tipo: 'larga', larga: 'sucia', jugadorId: 'a' });
+    expect(despues.fase).toEqual({ tipo: 'ronda_terminada', ganadorId: 'a' });
+    expect(eventos.map((e) => e.tipo)).toEqual(['bajo', 'fin_ronda']);
+  });
+
+  it('en la ronda 9 la escala sucia no sirve: hace falta la real', () => {
+    const estado = listaParaJugar('A♠ 2♥ 3♦ 4♣ 5♠ 6♥ 7♦ 8♣ 9♠ 10♥ J♦ Q♣ K♠', { ronda: 9 });
+    expect(
+      aplicar(estado, 'a', {
+        tipo: 'bajarse',
+        grupos: [{ cartaIds: ids(estado, 'a', ...Array.from({ length: 13 }, (_, i) => i)) }],
+      }),
+    ).toEqual({ ok: false, error: 'COMBINACION_INVALIDA' });
+  });
+
   it('entre rondas solo se acepta repartir la siguiente', () => {
     const estado = estadoDePrueba({}, { fase: { tipo: 'ronda_terminada', ganadorId: 'a' } });
     expect(aplicar(estado, 'a', { tipo: 'robar_mazo' })).toEqual({
@@ -504,10 +526,10 @@ describe('fin de ronda y de partida', () => {
     });
   });
 
-  it('tras la ronda 7 termina la partida y gana quien tiene menos puntos', () => {
+  it('tras la ronda 9 termina la partida y gana quien tiene menos puntos', () => {
     const estado = estadoDePrueba(
       { a: '5♠', b: '2♥', c: '3♦' },
-      { paso: 'jugar', ronda: 7 },
+      { paso: 'jugar', ronda: 9 },
       { a: { bajado: true, turnos: 3, puntos: 100 }, b: { puntos: 40 }, c: { puntos: 60 } },
     );
     const { estado: despues, eventos } = aplicado(estado, 'a', {
@@ -522,7 +544,7 @@ describe('fin de ronda y de partida', () => {
   it('en empate de puntos gana quien ganó más rondas', () => {
     const estado = estadoDePrueba(
       { a: '5♠', b: '2♥', c: '2♦' },
-      { paso: 'jugar', ronda: 7 },
+      { paso: 'jugar', ronda: 9 },
       {
         a: { bajado: true, turnos: 3, puntos: 100 },
         b: { puntos: 40, rondasGanadas: 1 },

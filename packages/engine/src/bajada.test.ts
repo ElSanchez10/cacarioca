@@ -102,3 +102,30 @@ describe('comodinEnPunta', () => {
     expect(comodinEnPunta(cartas('7♠ 7♥ 🃏'))).toBe(false);
   });
 });
+
+describe('escalas largas', () => {
+  it('busca y valida la escala sucia con comodines y la real de un solo palo', () => {
+    const sucia = cartas('K♠ 2♥ 3♦ 4♣ 5♠ 6♥ 🃏 8♣ 9♠ 10♥ J♦ Q♣ A♠ 7♣');
+    const grupos = buscarBajada(sucia, contratoDe(8));
+    expect(grupos?.[0]?.cartaIds).toHaveLength(13);
+    expect(validarBajada(sucia, grupos ?? [], contratoDe(8)).ok).toBe(true);
+    expect(buscarBajada(sucia, contratoDe(9))).toBeNull();
+
+    const real = cartas('A♦ 2♦ 3♦ 4♦ 5♦ 6♦ 7♦ 8♦ 9♦ 10♦ J♦ Q♦ K♦ 🃏');
+    const deReal = buscarBajada(real, contratoDe(9));
+    expect(deReal?.[0]?.cartaIds).toHaveLength(13);
+    expect(validarBajada(real, deReal ?? [], contratoDe(9)).ok).toBe(true);
+  });
+
+  it('en una ronda de escala larga se baja un solo grupo', () => {
+    const mano = cartas('A♦ 2♦ 3♦ 4♦ 5♦ 6♦ 7♦ 8♦ 9♦ 10♦ J♦ Q♦ K♦');
+    const todas = mano.map((c) => c.id);
+    expect(
+      validarBajada(
+        mano,
+        [{ cartaIds: todas.slice(0, 6) }, { cartaIds: todas.slice(6) }],
+        contratoDe(9),
+      ),
+    ).toEqual({ ok: false, error: 'CONTRATO_INCOMPLETO', trios: 0, escalas: 2 });
+  });
+});

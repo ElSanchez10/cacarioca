@@ -139,8 +139,8 @@ export function registrarSalas(
 
   /**
    * Arma el tiempo de quien debe actuar, sin pasar de `maximo`: el de la sala si está conectado
-   * y la espera corta si no; entre rondas, la pausa. Sin nadie conectado, la partida queda en
-   * pausa.
+   * y la espera corta si no; entre rondas, la pausa. Con turno sin límite, quien está conectado
+   * no tiene tiempo. Sin nadie conectado, la partida queda en pausa.
    */
   function armarTurno(sala: Sala, maximo = Infinity): void {
     const nombre = `${sala.codigo}:turno`;
@@ -149,6 +149,7 @@ export function registrarSalas(
     const conectado = sala.jugadores.find((j) => j.id === automatica.jugadorId)?.conectado;
     const turno = sala.opciones.segundosTurno * 1_000;
     const entreRondas = sala.partida?.fase.tipo === 'ronda_terminada';
+    if (!entreRondas && conectado && turno === 0) return alarmas.cancelar(nombre);
     const espera = Math.min(
       entreRondas ? tiempos.pausaRonda : conectado ? turno : tiempos.esperaCorta,
       maximo,

@@ -1,4 +1,13 @@
-import type { Acomodo, Carta, Combinacion, Juego, Numero, Palo, Punta } from './tipos.js';
+import type {
+  Acomodo,
+  Carta,
+  Combinacion,
+  Juego,
+  Numero,
+  Palo,
+  Punta,
+  TipoLarga,
+} from './tipos.js';
 
 export const MIN_TRIO = 3;
 export const MIN_ESCALA = 4;
@@ -14,7 +23,32 @@ export function avanzar(numero: Numero, pasos: number): Numero {
 /** Número de cada carta de la combinación, en el mismo orden; el comodín toma el de su posición. */
 export function numerosDe(combinacion: Combinacion): Numero[] {
   if (combinacion.tipo === 'trio') return combinacion.cartas.map(() => combinacion.numero);
+  if (combinacion.tipo === 'larga') return combinacion.cartas.map((_, i) => (i + 1) as Numero);
   return combinacion.cartas.map((_, i) => avanzar(combinacion.inicio, i));
+}
+
+/**
+ * Escala de las 13 cartas, del As a la K, sin repetir número. La real es de un solo palo y sin
+ * comodines; en la sucia los palos se mezclan y los comodines ocupan los números que faltan.
+ * Devuelve las cartas en orden.
+ */
+export function formarLarga(cartas: readonly Carta[], larga: TipoLarga): Combinacion | null {
+  if (cartas.length !== MAX_ESCALA) return null;
+  const { normales, comodines } = separar(cartas);
+  const porNumero = new Map<Numero, CartaNormal>(normales.map((c) => [c.numero, c]));
+  if (porNumero.size !== normales.length) return null;
+  if (larga === 'real') {
+    const palo = normales[0]?.palo;
+    if (comodines.length > 0 || normales.some((c) => c.palo !== palo)) return null;
+  }
+  const libres = [...comodines];
+  const ordenadas: Carta[] = [];
+  for (let n = 1; n <= MAX_ESCALA; n++) {
+    const carta = porNumero.get(n as Numero) ?? libres.shift();
+    if (!carta) return null;
+    ordenadas.push(carta);
+  }
+  return { tipo: 'larga', larga, cartas: ordenadas };
 }
 
 function separar(cartas: readonly Carta[]): { normales: CartaNormal[]; comodines: Carta[] } {
@@ -100,6 +134,7 @@ export function extender<T extends Combinacion>(
   carta: Carta,
   punta: Punta = 'arriba',
 ): T | null {
+  if (combinacion.tipo === 'larga') return null;
   if (carta.tipo === 'comodin' && tieneComodin(combinacion)) return null;
 
   if (combinacion.tipo === 'trio') {

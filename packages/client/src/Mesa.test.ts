@@ -52,7 +52,7 @@ describe('Mesa', () => {
   it('muestra la ronda, el contrato, el turno y la pista', () => {
     montar(vistaDePrueba());
 
-    expect(screen.getByText('Ronda 1 de 7')).toBeTruthy();
+    expect(screen.getByText('Ronda 1 de 9')).toBeTruthy();
     expect(document.querySelector('.contrato')?.textContent).toBe('Contrato: 2 tríos');
     expect(screen.getByText('¡Tu turno!')).toBeTruthy();
     expect(screen.getByText('Roba del mazo o del pozo')).toBeTruthy();
@@ -374,7 +374,7 @@ describe('Mesa', () => {
     };
     const { falso } = montar(
       vistaDePrueba({
-        ronda: 7,
+        ronda: 9,
         fase: { tipo: 'terminada', ganadorId: 'j1' },
         jugadores: [
           { id: 'j1', nombre: 'Ana', cartas: 0, bajado: true, puntos: 40, rondasGanadas: 4 },

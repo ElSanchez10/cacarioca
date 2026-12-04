@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { validarBajada, type Punta, type VistaPublica } from '@cacarioca/shared';
+  import { RONDAS, validarBajada, type Punta, type VistaPublica } from '@cacarioca/shared';
   import { onMount, untrack } from 'svelte';
   import { scale } from 'svelte/transition';
   import Bloques from './Bloques.svelte';
@@ -227,7 +227,7 @@
 
 <header class={['cabecera tarjeta', miTurno && 'cabecera-turno']}>
   <div class="cabecera-ronda">
-    <p class="ronda">Ronda {vista.ronda} de 7</p>
+    <p class="ronda">Ronda {vista.ronda} de {RONDAS}</p>
     <p class="contrato">Contrato: <strong>{textoContrato(vista.contrato)}</strong></p>
   </div>
   <p class="turno" aria-live="polite">

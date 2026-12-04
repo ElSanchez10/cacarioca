@@ -4,13 +4,17 @@ import {
   type Carta,
   type Contrato,
   type GrupoBajada,
+  formarLarga,
   type Punta,
   type TipoJuego,
+  type TipoLarga,
 } from '@cacarioca/shared';
 
 /** Espacio del contrato donde el jugador arma un trío o una escala antes de bajarse. */
 export interface Bloque {
   tipo: TipoJuego;
+  /** En un bloque de escala de 13, si es sucia o real. */
+  larga?: TipoLarga;
   cartaIds: string[];
   /** Punta del comodín si en la escala cabe en las dos. */
   punta?: Punta;
@@ -18,6 +22,7 @@ export interface Bloque {
 
 /** Un bloque vacío por cada trío y cada escala del contrato, primero los tríos. */
 export function bloquesPara(contrato: Contrato): Bloque[] {
+  if (contrato.larga) return [{ tipo: 'larga', larga: contrato.larga, cartaIds: [] }];
   return [
     ...Array.from({ length: contrato.trios }, (): Bloque => ({ tipo: 'trio', cartaIds: [] })),
     ...Array.from({ length: contrato.escalas }, (): Bloque => ({ tipo: 'escala', cartaIds: [] })),
@@ -28,6 +33,7 @@ export function bloquesPara(contrato: Contrato): Bloque[] {
 export function nombreBloque(bloques: readonly Bloque[], indice: number): string {
   const bloque = bloques[indice];
   if (!bloque) return '';
+  if (bloque.tipo === 'larga') return `Escala ${bloque.larga ?? 'sucia'}`;
   const numero = bloques.slice(0, indice + 1).filter((b) => b.tipo === bloque.tipo).length;
   return `${bloque.tipo === 'trio' ? 'Trío' : 'Escala'} ${numero}`;
 }
@@ -36,14 +42,20 @@ function cartasDe(bloque: Bloque, porId: ReadonlyMap<string, Carta>): Carta[] {
   return bloque.cartaIds.flatMap((id) => porId.get(id) ?? []);
 }
 
+/** Lo que forman las cartas según lo que pide el bloque; `null` si no lo forman. */
+function combinacionDe(bloque: Bloque, cartas: readonly Carta[]) {
+  if (bloque.tipo === 'trio') return formarTrio(cartas);
+  if (bloque.tipo === 'larga') return formarLarga(cartas, bloque.larga ?? 'sucia');
+  return formarEscala(cartas, bloque.punta);
+}
+
 /**
  * Cartas del bloque para mostrar: si forman lo que pide el bloque, en el orden de la
  * combinación (la escala de su inicio a su fin); si no, como se pusieron.
  */
 export function cartasDelBloque(bloque: Bloque, porId: ReadonlyMap<string, Carta>): Carta[] {
   const cartas = cartasDe(bloque, porId);
-  const combinacion =
-    bloque.tipo === 'trio' ? formarTrio(cartas) : formarEscala(cartas, bloque.punta);
+  const combinacion = combinacionDe(bloque, cartas);
   return combinacion && combinacion.tipo === bloque.tipo ? [...combinacion.cartas] : cartas;
 }
 
@@ -51,9 +63,7 @@ export function cartasDelBloque(bloque: Bloque, porId: ReadonlyMap<string, Carta
 export function bloqueListo(bloque: Bloque, porId: ReadonlyMap<string, Carta>): boolean {
   const cartas = cartasDe(bloque, porId);
   if (cartas.length !== bloque.cartaIds.length) return false;
-  const combinacion =
-    bloque.tipo === 'trio' ? formarTrio(cartas) : formarEscala(cartas, bloque.punta);
-  return combinacion?.tipo === bloque.tipo;
+  return combinacionDe(bloque, cartas)?.tipo === bloque.tipo;
 }
 
 /** Grupos para la acción `bajarse`, en el orden de los bloques. */
@@ -73,7 +83,7 @@ export function llenarConBajada(
   const bloques = bloquesPara(contrato);
   for (const grupo of bajada) {
     const cartas = grupo.cartaIds.flatMap((id) => porId.get(id) ?? []);
-    const tipo: TipoJuego = formarTrio(cartas) ? 'trio' : 'escala';
+    const tipo: TipoJuego = contrato.larga ? 'larga' : formarTrio(cartas) ? 'trio' : 'escala';
     const libre = bloques.find((b) => b.tipo === tipo && b.cartaIds.length === 0);
     if (libre) libre.cartaIds = [...grupo.cartaIds];
   }

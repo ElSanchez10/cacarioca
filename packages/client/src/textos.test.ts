@@ -96,8 +96,19 @@ describe('textos', () => {
 });
 
 describe('reglasDeSala', () => {
-  it('describe el tiempo de turno con su explicación', () => {
+  it('por defecto el turno no tiene límite de tiempo', () => {
     expect(reglasDeSala(OPCIONES_SALA_POR_DEFECTO)).toEqual([
+      {
+        nombre: 'Tiempo de turno',
+        valor: 'Sin límite',
+        detalle:
+          'Cada uno se toma el tiempo que quiera; si alguien se desconecta, el servidor juega por él',
+      },
+    ]);
+  });
+
+  it('con tiempo de turno, avisa que el servidor juega si no se juega a tiempo', () => {
+    expect(reglasDeSala({ segundosTurno: 30 })).toEqual([
       {
         nombre: 'Tiempo de turno',
         valor: '30 s',
@@ -112,6 +123,8 @@ describe('textos de la mesa', () => {
     expect(textoContrato({ trios: 2, escalas: 0 })).toBe('2 tríos');
     expect(textoContrato({ trios: 1, escalas: 1 })).toBe('1 trío y 1 escala');
     expect(textoContrato({ trios: 0, escalas: 3 })).toBe('3 escalas');
+    expect(textoContrato({ trios: 0, escalas: 0, larga: 'sucia' })).toBe('escala sucia');
+    expect(textoContrato({ trios: 0, escalas: 0, larga: 'real' })).toBe('escala real');
     expect(cantidadCartas(1)).toBe('1 carta');
     expect(cantidadCartas(12)).toBe('12 cartas');
   });

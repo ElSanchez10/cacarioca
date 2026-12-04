@@ -114,8 +114,11 @@ export function reglasDeSala(
   return [
     {
       nombre: 'Tiempo de turno',
-      valor: `${opciones.segundosTurno} s`,
-      detalle: 'Si no juegas a tiempo, el servidor juega por ti',
+      valor: opciones.segundosTurno === 0 ? 'Sin límite' : `${opciones.segundosTurno} s`,
+      detalle:
+        opciones.segundosTurno === 0
+          ? 'Cada uno se toma el tiempo que quiera; si alguien se desconecta, el servidor juega por él'
+          : 'Si no juegas a tiempo, el servidor juega por ti',
     },
   ];
 }
@@ -138,6 +141,7 @@ export function textoCombinaciones(trios: number, escalas: number): string {
 }
 
 export function textoContrato(contrato: Contrato): string {
+  if (contrato.larga) return `escala ${contrato.larga}`;
   return textoCombinaciones(contrato.trios, contrato.escalas);
 }
 
@@ -146,6 +150,7 @@ export function nombreJuego(juego: Juego, vista: VistaPublica): string {
   const dueno =
     juego.jugadorId === vista.jugadorId ? 'tuyo' : `de ${nombreJugador(vista, juego.jugadorId)}`;
   if (juego.tipo === 'trio') return `Trío de ${rangoDe(juego.numero)} ${dueno}`;
+  if (juego.tipo === 'larga') return `Escala ${juego.larga} ${dueno}`;
   const ultimo = ((juego.inicio - 1 + juego.cartas.length - 1) % 13) + 1;
   return `Escala de ${PALOS[juego.palo]} del ${rangoDe(juego.inicio)} al ${rangoDe(ultimo as Numero)} ${dueno}`;
 }

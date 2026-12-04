@@ -991,6 +991,13 @@ describe('salas por Socket.IO', () => {
       type Aviso = Parameters<ServerToClientEvents['partida:temporizador']>[0];
       type Eventos = Parameters<ServerToClientEvents['partida:eventos']>[0];
 
+      /** Sala de prueba con 30 segundos de turno. */
+      async function mesaConTiempo(...nombres: string[]) {
+        const creada = await mesa(...nombres);
+        salas.obtener(creada.codigo)!.opciones = { segundosTurno: 30 };
+        return creada;
+      }
+
       function avisos(cliente: Cliente): Aviso[] {
         const lista: Aviso[] = [];
         cliente.on('partida:temporizador', (datos) => lista.push(datos));
@@ -1003,9 +1010,45 @@ describe('salas por Socket.IO', () => {
         return lista;
       }
 
+      it('sin límite, quien está conectado no tiene tiempo y nadie juega por él', async () => {
+        await iniciar({ semilla: () => 'sin-limite' });
+        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const recibidos = jugadores.map(({ cliente }) => avisos(cliente));
+        const [vista] = await empezar(jugadores);
+
+        reloj.avanzar(9 * 60_000);
+        for (const { cliente } of jugadores) await sincronizar(cliente);
+
+        expect(recibidos).toEqual([[], []]);
+        expect(salas.obtener(codigo)?.partida?.version).toBe(vista!.version);
+      });
+
+      it('sin límite, quien se desconecta en su turno tiene 3 segundos', async () => {
+        await iniciar({ semilla: () => 'sin-limite-desconecta' });
+        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const [vista] = await empezar(jugadores);
+        const actor = enTurno(jugadores, vista!);
+        const testigo = siguiente(jugadores, actor);
+        const recibidos = avisos(testigo.cliente);
+        const desconectado = new Promise((resolve) =>
+          testigo.cliente.once('jugador:desconectado', resolve),
+        );
+
+        actor.cliente.disconnect();
+        await desconectado;
+        await sincronizar(testigo.cliente);
+
+        expect(recibidos).toEqual([
+          { jugadorId: actor.jugadorId, version: vista!.version, restanteMs: 3_000 },
+        ]);
+        reloj.avanzar(3_000);
+        expect((await vistaDesde(testigo, vista!.version + 2)).turnoDe).toBe(testigo.jugadorId);
+        expect(salas.obtener(codigo)?.partida).not.toBeNull();
+      });
+
       it('al iniciar, todos saben que quien tiene el turno dispone de 30 segundos', async () => {
         await iniciar({ semilla: () => 'tiempo' });
-        const { jugadores } = await mesa('Ana', 'Beto');
+        const { jugadores } = await mesaConTiempo('Ana', 'Beto');
         const recibidos = jugadores.map(({ cliente }) => avisos(cliente));
 
         const [vista] = await empezar(jugadores);
@@ -1017,7 +1060,7 @@ describe('salas por Socket.IO', () => {
 
       it('al vencer, roba del mazo y bota la carta que más vale por quien tiene el turno', async () => {
         await iniciar({ semilla: () => 'vence' });
-        const { jugadores } = await mesa('Ana', 'Beto');
+        const { jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1053,7 +1096,7 @@ describe('salas por Socket.IO', () => {
 
       it('robar no reinicia el tiempo del turno', async () => {
         await iniciar({ semilla: () => 'robar' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const eventos = eventosDe(actor.cliente);
@@ -1086,7 +1129,7 @@ describe('salas por Socket.IO', () => {
 
       it('quien se desconecta en su turno tiene a lo sumo 3 segundos más', async () => {
         await iniciar({ semilla: () => 'corta' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1109,7 +1152,7 @@ describe('salas por Socket.IO', () => {
 
       it('si le quedaban menos de 3 segundos al desconectarse, conserva lo que le quedaba', async () => {
         await iniciar({ semilla: () => 'menos' });
-        const { jugadores } = await mesa('Ana', 'Beto');
+        const { jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1130,7 +1173,7 @@ describe('salas por Socket.IO', () => {
 
       it('el turno de un jugador desconectado dura 3 segundos', async () => {
         await iniciar({ semilla: () => 'ausente' });
-        const { jugadores } = await mesa('Ana', 'Beto', 'Caro');
+        const { jugadores } = await mesaConTiempo('Ana', 'Beto', 'Caro');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const ausente = siguiente(jugadores, actor);
@@ -1177,7 +1220,7 @@ describe('salas por Socket.IO', () => {
 
       it('al reconectar en su turno conserva el tiempo que le quedaba', async () => {
         await iniciar({ semilla: () => 'vuelve' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1204,7 +1247,7 @@ describe('salas por Socket.IO', () => {
 
       it('sin nadie conectado la partida se pausa y sigue cuando alguien vuelve', async () => {
         await iniciar({ semilla: () => 'pausa' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1233,7 +1276,7 @@ describe('salas por Socket.IO', () => {
 
       it('si la partida se cancela, los desconectados tienen su reserva en la sala de espera', async () => {
         await iniciar();
-        const { jugadores } = await mesa('Ana', 'Beto', 'Caro');
+        const { jugadores } = await mesaConTiempo('Ana', 'Beto', 'Caro');
         await empezar(jugadores);
         const [ana, beto, caro] = jugadores;
         const desconectado = new Promise((resolve) =>
@@ -1256,7 +1299,7 @@ describe('salas por Socket.IO', () => {
 
       it('al terminar la partida, los desconectados tienen su reserva en la sala de espera', async () => {
         await iniciar({ semilla: () => 'fin' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const ausente = siguiente(jugadores, actor);
@@ -1287,7 +1330,7 @@ describe('salas por Socket.IO', () => {
 
       it('al cerrar una ronda corre la pausa entre rondas y al vencer se reparte la siguiente', async () => {
         await iniciar({ semilla: () => 'pausa-ronda' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1333,7 +1376,7 @@ describe('salas por Socket.IO', () => {
 
       it('si el turno vencido cierra la ronda, la siguiente no se reparte sin la pausa', async () => {
         await iniciar({ semilla: () => 'cierre-automatico' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1359,7 +1402,7 @@ describe('salas por Socket.IO', () => {
 
       it('un jugador puede pedir la ronda siguiente sin esperar la pausa', async () => {
         await iniciar({ semilla: () => 'sin-pausa' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const testigo = siguiente(jugadores, actor);
@@ -1382,7 +1425,7 @@ describe('salas por Socket.IO', () => {
 
       it('al iniciar con un asiento desconectado, la reserva deja de correr', async () => {
         await iniciar();
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [ana, beto] = jugadores;
         const desconectado = new Promise((resolve) =>
           ana!.cliente.once('jugador:desconectado', resolve),
@@ -1400,7 +1443,7 @@ describe('salas por Socket.IO', () => {
 
       it('la conexión reemplazada deja de recibir la partida', async () => {
         await iniciar({ semilla: () => 'reemplazo' });
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
         const actor = enTurno(jugadores, vista!);
         const reemplazada = new Promise<void>((resolve) =>
@@ -1429,7 +1472,7 @@ describe('salas por Socket.IO', () => {
 
       it('las acciones automáticas no cuentan como actividad', async () => {
         await iniciar();
-        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         await empezar(jugadores);
         const cerradas = jugadores.map(({ cliente }) => {
           const cerrada = vi.fn();

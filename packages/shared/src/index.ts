@@ -6,6 +6,7 @@ export {
   comodinEnPunta,
   CONTRATOS,
   formarEscala,
+  formarLarga,
   formarTrio,
   numerosDe,
   RONDAS,
@@ -31,5 +32,6 @@ export type {
   ResultadoBajada,
   ResultadoRonda,
   TipoJuego,
+  TipoLarga,
   VistaPublica,
 } from '@cacarioca/engine';

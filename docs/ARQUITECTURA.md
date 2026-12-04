@@ -21,7 +21,7 @@ Cada librería exporta una condición `source` que apunta a `src/index.ts`. Type
 Reglas puras de la Carioca, sin Node, DOM ni red:
 
 - **Mazo** (`mazo.ts`): baraja inglesa con 2 comodines por baraja; 2 barajas (108 cartas) hasta 4 jugadores y 3 (162) con 5 o 6. Cada carta tiene un id único aunque se repita.
-- **Rondas** (`rondas.ts`): los contratos de las 7 rondas como datos (`CONTRATOS`), con cuántos tríos y escalas pide cada una, y `REBARAJADAS_MAXIMAS`.
+- **Rondas** (`rondas.ts`): los contratos de las 9 rondas como datos (`CONTRATOS`), con cuántos tríos y escalas pide cada una; la 8 y la 9 piden una escala de 13 (`larga`: sucia o real, que forma `formarLarga`). También `REBARAJADAS_MAXIMAS`.
 - **Combinaciones** (`combinaciones.ts`), sin estado de partida:
   - `formarTrio`: 3 o más cartas del mismo número, de cualquier palo;
   - `formarEscala`: de 4 a 13 cartas seguidas del mismo palo, sin repetir número; es circular (Q-K-A-2 vale) y se valida probando cada número de inicio. Se guarda como palo, número de inicio y cartas en orden; `numerosDe` da el número de cada una;
@@ -57,9 +57,9 @@ Reglas puras de la Carioca, sin Node, DOM ni red:
 - **Difusión** tras cada acción:
   1. `partida:eventos` a la sala;
   2. `partida:vista` a cada jugador, por una room con su id;
-  3. mientras la partida sigue, `partida:temporizador`; si terminó la ronda 7, `sala:estado` con la sala de vuelta en la espera y la revancha abierta.
+  3. mientras la partida sigue, `partida:temporizador`; si terminó la última ronda, `sala:estado` con la sala de vuelta en la espera y la revancha abierta.
 - **Tiempos** con un reloj inyectable (`src/reloj.ts`), para probarlos sin esperas reales:
-  - el turno dura lo que elige la sala, o 3 s si quien debe actuar está desconectado; al vencer, se aplica la acción automática (robar del mazo y botar), hasta que pase el turno o se cierre la ronda;
+  - el turno dura lo que elige la sala (por defecto, sin límite: sin temporizador), o 3 s si quien debe actuar está desconectado; al vencer, se aplica la acción automática (robar del mazo y botar), hasta que pase el turno o se cierre la ronda;
   - entre rondas corre una pausa de 10 s con el marcador a la vista; al vencer se reparte la ronda siguiente (cualquier jugador puede pedirla antes con `siguiente_ronda`);
   - en la sala de espera, el asiento de un desconectado se reserva 60 s;
   - una sala en la que ningún jugador envía nada durante 10 minutos se elimina (las acciones automáticas no cuentan).
@@ -109,7 +109,7 @@ Definido en `packages/shared/src/salas.ts`. Las acciones del cliente llevan siem
   - bloques del contrato (`Bloques.svelte`, lógica en `bloques.ts`): uno por cada trío y escala de la ronda, sobre la mano. Se llenan eligiendo cartas y «Poner aquí», arrastrándolas o con «Armar mi contrato» (la `bajada` de la vista). Cada bloque se valida con `formarTrio` o `formarEscala` del motor, reexportados por `shared`, y se marca en verde con «✓ Listo». «Bajarme» se habilita cuando además `validarBajada` acepta los grupos; si no, se dice qué falta. Si el comodín de una escala cabe en las dos puntas, se elige cuál. Los bloques viven solo en el navegador;
   - reparto animado al empezar cada ronda (cartas de la mano, dorsos de los rivales y luego el pozo), solo si nadie robó todavía, para no repetirlo al reconectarse;
   - `FinRonda.svelte`: entre rondas, el resultado sobre la mesa con los puntos; al terminar, el ganador, el marcador y la revancha;
-  - `Marcador.svelte`: las 7 rondas con su contrato y los puntos de cada jugador.
+  - `Marcador.svelte`: las 9 rondas con su contrato y los puntos de cada jugador.
 - **Cartas** (`Carta.svelte`): baraja inglesa con el estilo de Carecaca (fondo crema, índice en dos esquinas, palo al centro), comodín propio y dorso de Carioca en azul y rojo con un rombo y una «C». Variante mini para la mesa y los rivales. Los estados (elegida, cabe aquí, no disponible) llevan una marca o un rayado además del color.
 - **Paleta:** tapete azul profundo y acento rojo, con tokens en `:root` (`app.css`). El texto cumple contraste AA sobre el tapete y sobre las cartas.
 - **Movimiento:** las cartas entran y se reordenan con transiciones de Svelte. `movimiento.ts` las deja en 0 ms si el sistema pide reducir el movimiento.
@@ -123,11 +123,11 @@ Definido en `packages/shared/src/salas.ts`. Las acciones del cliente llevan siem
 
 | Dónde | Qué |
 | --- | --- |
-| `packages/engine` | Unitarias de cada regla; propiedades con fast-check (acciones al azar, válidas o no, no rompen los invariantes ni modifican el estado recibido); 500 partidas simuladas de 2 a 6 jugadores con un jugador automático de prueba que juegan las 7 rondas comprobando los invariantes tras cada acción |
+| `packages/engine` | Unitarias de cada regla; propiedades con fast-check (acciones al azar, válidas o no, no rompen los invariantes ni modifican el estado recibido); 500 partidas simuladas de 2 a 6 jugadores con un jugador automático de prueba que juegan todas las rondas comprobando los invariantes tras cada acción |
 | `packages/shared` | Esquemas zod |
 | `packages/server` | Registro de salas y sockets reales contra un servidor en un puerto libre, con reloj falso |
 | `packages/client` | Componentes (cartas, mesa, fin de ronda), textos y estado con jsdom, @testing-library/svelte y un socket falso |
-| `e2e/src` | Clientes por red contra el build (`mesa.ts`, con un jugador automático mínimo):<br>• arman la sala, cambian opciones, chatean, inician y cancelan;<br>• juegan partidas completas de 7 rondas con 2, 4 y 6 jugadores;<br>• se reconectan a mitad de ronda y dejan vencer un turno;<br>• terminan la partida y juegan la revancha.<br>En cada mensaje se comprueba que no llegue ninguna carta ajena ni del mazo, que las cantidades cuadren y que todos vean la misma mesa |
+| `e2e/src` | Clientes por red contra el build (`mesa.ts`, con un jugador automático mínimo):<br>• arman la sala, cambian opciones, chatean, inician y cancelan;<br>• juegan partidas completas de 9 rondas con 2, 4 y 6 jugadores;<br>• se reconectan a mitad de ronda y dejan vencer un turno;<br>• terminan la partida y juegan la revancha.<br>En cada mensaje se comprueba que no llegue ninguna carta ajena ni del mazo, que las cantidades cuadren y que todos vean la misma mesa |
 | `e2e/navegador` | Playwright con Chromium:<br>• dos navegadores, uno a 360 px, arman la sala, chatean y pasan a la mesa;<br>• a 360 px, con mouse y solo con teclado, una jugadora roba, arma dos tríos, se baja, bota y acomoda, y un rival por red lo ve, sin desplazamiento horizontal |
 
 `npm test` corre las cuatro primeras; `npm run test:e2e`, las de `e2e` (requiere `npm run build`).

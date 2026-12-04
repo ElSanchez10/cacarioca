@@ -67,7 +67,13 @@
         </span>
       {:else}
         <span class="bloque-vacio">
-          {bloque.tipo === 'trio' ? '3 del mismo número' : '4 seguidas del mismo palo'}
+          {bloque.tipo === 'trio'
+            ? '3 del mismo número'
+            : bloque.tipo === 'escala'
+              ? '4 seguidas del mismo palo'
+              : bloque.larga === 'real'
+                ? 'Las 13 del As a la K, de un solo palo y sin comodines'
+                : 'Las 13 del As a la K, de cualquier palo, con comodines'}
         </span>
       {/if}
       {#if bloque.tipo === 'escala' && comodinEnPunta(cartas)}

@@ -8,9 +8,14 @@ export type Carta =
   | { readonly id: string; readonly tipo: 'comodin' };
 
 /** Combinaciones que hay que bajar en una ronda. */
+/** Escala de las 13 cartas, del As a la K: sucia (palos mezclados, con comodines) o real (un solo palo, sin comodines). */
+export type TipoLarga = 'sucia' | 'real';
+
 export interface Contrato {
   readonly trios: number;
   readonly escalas: number;
+  /** Si la ronda pide, en lugar de tríos y escalas, una escala de 13. */
+  readonly larga?: TipoLarga;
 }
 
 /** Punta de una escala: la del número más bajo o la del más alto. */
@@ -27,7 +32,9 @@ export type Combinacion =
       readonly palo: Palo;
       readonly inicio: Numero;
       readonly cartas: readonly Carta[];
-    };
+    }
+  /** Cartas en orden del As a la K; el comodín ocupa el número que falta. */
+  | { readonly tipo: 'larga'; readonly larga: TipoLarga; readonly cartas: readonly Carta[] };
 
 export type TipoJuego = Combinacion['tipo'];
 

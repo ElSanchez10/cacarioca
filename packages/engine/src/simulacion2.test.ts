@@ -3,7 +3,7 @@ import { simular, simularPartidas } from './simulacion.prueba.js';
 
 describe('simulación de partidas completas', () => {
   it(
-    '100 partidas de 2 jugadores juegan las 7 rondas sin violar invariantes',
+    '100 partidas de 2 jugadores juegan todas las rondas sin violar invariantes',
     { timeout: 120_000 },
     () => {
       simularPartidas(2, 100);

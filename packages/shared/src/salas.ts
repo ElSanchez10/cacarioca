@@ -15,8 +15,8 @@ export const LARGO_CODIGO = 5;
 const LARGO_MAXIMO_TOKEN = 64;
 const LARGO_MAXIMO_ID = 64;
 export const LARGO_MAXIMO_MENSAJE = 200;
-/** Tiempos de turno que puede elegir el anfitrión. */
-export const SEGUNDOS_TURNO = [15, 30, 60] as const;
+/** Tiempos de turno que puede elegir el anfitrión; 0 es sin límite. */
+export const SEGUNDOS_TURNO = [0, 15, 30, 60] as const;
 /** Sin caracteres que se confunden al dictar el código (0/O, 1/I). */
 export const ALFABETO_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -62,7 +62,7 @@ export type OpcionesSala = z.infer<typeof opcionesSala>;
 export type SegundosTurno = OpcionesSala['segundosTurno'];
 
 export const OPCIONES_SALA_POR_DEFECTO: OpcionesSala = {
-  segundosTurno: 30,
+  segundosTurno: 0,
 };
 
 export type CodigoErrorSala =

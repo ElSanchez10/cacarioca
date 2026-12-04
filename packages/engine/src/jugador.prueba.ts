@@ -11,6 +11,19 @@ import type { Accion, Carta, Contrato, VistaPublica } from './tipos.js';
 function utilidad(carta: Carta, mano: readonly Carta[], contrato: Contrato): number {
   if (carta.tipo === 'comodin') return Number.POSITIVE_INFINITY;
   const normales = mano.filter((c) => c.tipo === 'normal');
+  if (contrato.larga) {
+    // Sirve la primera carta de cada número; en la real, más cuantos más números tenga su palo.
+    const repetida = normales.some(
+      (c) =>
+        c.id !== carta.id &&
+        c.numero === carta.numero &&
+        (contrato.larga === 'sucia' || c.palo === carta.palo) &&
+        normales.indexOf(c) < normales.indexOf(carta),
+    );
+    if (repetida) return 0;
+    if (contrato.larga === 'sucia') return 1;
+    return new Set(normales.filter((c) => c.palo === carta.palo).map((c) => c.numero)).size;
+  }
   const mismoNumero = normales.filter((c) => c.numero === carta.numero);
   const posicion = mismoNumero.findIndex((c) => c.id === carta.id);
   const duplicada = mismoNumero.some((c, i) => i < posicion && c.palo === carta.palo);

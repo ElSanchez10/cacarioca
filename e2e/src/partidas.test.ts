@@ -6,7 +6,7 @@ const NOMBRES = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli', 'Fede'];
 describe('partidas completas por red', () => {
   for (const cantidad of [2, 4, 6]) {
     it.concurrent(
-      `una partida de ${cantidad} clientes juega las 7 rondas y termina con un ganador`,
+      `una partida de ${cantidad} clientes juega todas las rondas y termina con un ganador`,
       { timeout: 90_000 },
       async ({ expect }) => {
         const mesa = await crearMesa(inject('url'), NOMBRES.slice(0, cantidad));

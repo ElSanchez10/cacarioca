@@ -405,7 +405,7 @@ describe('Chat, opciones y expulsión en la sala de espera', () => {
     await fireEvent.click(quince);
     await waitFor(() => expect(quince.checked).toBe(false));
 
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: '30 s' }).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Sin límite' }).checked).toBe(true);
     expect(screen.getByRole('alert').textContent).toBe('La partida ya empezó en esa sala');
   });
 

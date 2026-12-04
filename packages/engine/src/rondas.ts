@@ -2,7 +2,7 @@ import type { Contrato } from './tipos.js';
 
 export const CARTAS_POR_JUGADOR = 12;
 
-/** Contrato de cada ronda, de la 1 a la 7. */
+/** Contrato de cada ronda, de la 1 a la 9; la 8 y la 9 piden escala sucia y escala real. */
 export const CONTRATOS: readonly Contrato[] = [
   { trios: 2, escalas: 0 },
   { trios: 1, escalas: 1 },
@@ -11,6 +11,8 @@ export const CONTRATOS: readonly Contrato[] = [
   { trios: 2, escalas: 1 },
   { trios: 1, escalas: 2 },
   { trios: 0, escalas: 3 },
+  { trios: 0, escalas: 0, larga: 'sucia' },
+  { trios: 0, escalas: 0, larga: 'real' },
 ];
 
 export const RONDAS = CONTRATOS.length;
@@ -27,7 +29,8 @@ export function contratoDe(ronda: number): Contrato {
   return contrato;
 }
 
-/** Cartas mínimas que suma el contrato: 3 por trío y 4 por escala. */
+/** Cartas mínimas que suma el contrato: 3 por trío, 4 por escala y 13 por escala larga. */
 export function cartasDelContrato(contrato: Contrato): number {
+  if (contrato.larga) return 13;
   return contrato.trios * 3 + contrato.escalas * 4;
 }
