@@ -124,7 +124,7 @@
   @keyframes repartir {
     from {
       opacity: 0;
-      transform: translateY(-45vh) rotate(-12deg) scale(0.6);
+      transform: translateY(-45vh) scale(0.6);
     }
   }
 
