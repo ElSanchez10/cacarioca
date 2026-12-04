@@ -11,6 +11,7 @@
     apagada = false,
     deshabilitada = false,
     etiqueta,
+    arrastrable = false,
     onactivar,
   }: {
     /** `null` dibuja el dorso. */
@@ -27,6 +28,8 @@
     deshabilitada?: boolean;
     /** Nombre accesible; por defecto, el de la carta. */
     etiqueta?: string;
+    /** Como botón, se puede arrastrar con el mouse; lleva el id de la carta. */
+    arrastrable?: boolean;
     /** Con esta función la carta es un botón; sin ella, una imagen. */
     onactivar?: () => void;
   } = $props();
@@ -72,6 +75,12 @@
     aria-pressed={seleccionada}
     disabled={deshabilitada}
     data-carta={carta?.id}
+    draggable={arrastrable}
+    ondragstart={(evento) => {
+      if (!carta || !evento.dataTransfer) return;
+      evento.dataTransfer.setData('text/plain', carta.id);
+      evento.dataTransfer.effectAllowed = 'move';
+    }}
     onclick={onactivar}
     onkeydown={sinRepeticion}
   >

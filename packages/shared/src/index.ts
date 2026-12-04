@@ -2,7 +2,15 @@ export * from './juego.js';
 export * from './salas.js';
 export * from './salud.js';
 /** Funciones puras del motor que el cliente usa para mostrar la mesa, sin reimplementar reglas. */
-export { comodinEnPunta, CONTRATOS, numerosDe, RONDAS, validarBajada } from '@cacarioca/engine';
+export {
+  comodinEnPunta,
+  CONTRATOS,
+  formarEscala,
+  formarTrio,
+  numerosDe,
+  RONDAS,
+  validarBajada,
+} from '@cacarioca/engine';
 export type {
   Accion,
   Acomodo,

@@ -106,7 +106,8 @@ Definido en `packages/shared/src/salas.ts`. Las acciones del cliente llevan siem
   - últimas jugadas;
   - juegos de la mesa agrupados por jugador (`Juegos.svelte`); con una carta elegida, los juegos donde cabe se iluminan con un botón por punta y los demás se atenúan;
   - la mano (`Mano.svelte`), que se ordena por número o por palo;
-  - grupos para bajarse: se arman eligiendo cartas y «Formar grupo», o con «Armar mi contrato» (la `bajada` de la vista). «Bajarme» se habilita solo si `validarBajada` del motor, reexportada por `shared`, los acepta; si no, se explica por qué. Si el comodín cabe en las dos puntas, se elige cuál;
+  - bloques del contrato (`Bloques.svelte`, lógica en `bloques.ts`): uno por cada trío y escala de la ronda, sobre la mano. Se llenan eligiendo cartas y «Poner aquí», arrastrándolas o con «Armar mi contrato» (la `bajada` de la vista). Cada bloque se valida con `formarTrio` o `formarEscala` del motor, reexportados por `shared`, y se marca en verde con «✓ Listo». «Bajarme» se habilita cuando además `validarBajada` acepta los grupos; si no, se dice qué falta. Si el comodín de una escala cabe en las dos puntas, se elige cuál. Los bloques viven solo en el navegador;
+  - reparto animado al empezar cada ronda (cartas de la mano, dorsos de los rivales y luego el pozo), solo si nadie robó todavía, para no repetirlo al reconectarse;
   - `FinRonda.svelte`: entre rondas, el resultado sobre la mesa con los puntos; al terminar, el ganador, el marcador y la revancha;
   - `Marcador.svelte`: las 7 rondas con su contrato y los puntos de cada jugador.
 - **Cartas** (`Carta.svelte`): baraja inglesa con el estilo de Carecaca (fondo crema, índice en dos esquinas, palo al centro), comodín propio y dorso de Carioca en azul y rojo con un rombo y una «C». Variante mini para la mesa y los rivales. Los estados (elegida, cabe aquí, no disponible) llevan una marca o un rayado además del color.

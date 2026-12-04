@@ -89,12 +89,13 @@ for (const modo of ['mouse', 'teclado'] as const) {
         );
         const puedeBajarse = turno > 0 && trios.length >= 2;
         if (puedeBajarse) {
-          for (const [numero, ids] of trios.slice(0, 2)) {
+          for (const [k, [numero, ids]] of trios.slice(0, 2).entries()) {
             rangos.add(numero);
             for (const id of ids.slice(0, 3)) {
               await activar(ana, ana.locator(`.mano [data-carta="${id}"]`), modo, ' ');
             }
-            await activar(ana, ana.getByRole('button', { name: 'Formar grupo' }), modo);
+            await activar(ana, ana.getByRole('button', { name: `Poner en Trío ${k + 1}` }), modo);
+            await expect(ana.getByRole('group', { name: `Trío ${k + 1}, listo` })).toBeVisible();
           }
           const bajarme = ana.getByRole('button', { name: 'Bajarme' });
           await expect(bajarme).toBeEnabled();

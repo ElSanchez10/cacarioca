@@ -12,6 +12,8 @@
     seleccion,
     apartadas,
     orden = $bindable('llegada'),
+    repartiendo = false,
+    arrastrables = false,
     onalternar,
   }: {
     mano: readonly TipoCarta[];
@@ -20,6 +22,10 @@
     /** Ids que ya están en un grupo armado; no se muestran en la mano. */
     apartadas: ReadonlySet<string>;
     orden?: Orden;
+    /** Las cartas llegan una a una desde el mazo, como al repartir. */
+    repartiendo?: boolean;
+    /** Las cartas se pueden arrastrar a los bloques del contrato. */
+    arrastrables?: boolean;
     onalternar: (cartaId: string) => void;
   } = $props();
 
@@ -49,11 +55,17 @@
 </div>
 
 <ul class="mano" aria-labelledby="titulo-mano">
-  {#each visibles as carta (carta.id)}
-    <li animate:flip={{ duration: duracion(200) }} in:fly={{ y: -40, duration: duracion(250) }}>
+  {#each visibles as carta, i (carta.id)}
+    <li
+      class={[repartiendo && 'repartida']}
+      style:--i={i}
+      animate:flip={{ duration: duracion(200) }}
+      in:fly={{ y: -40, duration: repartiendo ? 0 : duracion(250) }}
+    >
       <Carta
         {carta}
         seleccionada={seleccion.includes(carta.id)}
+        arrastrable={arrastrables}
         onactivar={() => onalternar(carta.id)}
       />
     </li>
@@ -102,6 +114,24 @@
     padding: var(--espacio-3) 0 0;
     list-style: none;
     justify-items: center;
+  }
+
+  /* Reparto: cada carta baja desde el mazo con un pequeño retraso respecto de la anterior. */
+  .repartida {
+    animation: repartir 400ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i) * 70ms) both;
+  }
+
+  @keyframes repartir {
+    from {
+      opacity: 0;
+      transform: translateY(-45vh) rotate(-12deg) scale(0.6);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .repartida {
+      animation: none;
+    }
   }
 
   .mano li {

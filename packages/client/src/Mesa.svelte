@@ -1,21 +1,25 @@
 <script lang="ts">
-  import {
-    comodinEnPunta,
-    validarBajada,
-    type Carta as TipoCarta,
-    type GrupoBajada,
-    type Punta,
-    type VistaPublica,
-  } from '@cacarioca/shared';
+  import { validarBajada, type Punta, type VistaPublica } from '@cacarioca/shared';
   import { onMount, untrack } from 'svelte';
   import { scale } from 'svelte/transition';
+  import Bloques from './Bloques.svelte';
+  import {
+    bloqueListo,
+    bloquesPara,
+    devolver,
+    gruposDe,
+    llenarConBajada,
+    nombreBloque,
+    poner,
+    type Bloque,
+  } from './bloques.js';
   import Carta from './Carta.svelte';
   import Chat from './Chat.svelte';
   import FinRonda from './FinRonda.svelte';
   import Juegos from './Juegos.svelte';
   import Mano from './Mano.svelte';
   import Marcador from './Marcador.svelte';
-  import { duracion } from './movimiento.js';
+  import { duracion, reducirMovimiento } from './movimiento.js';
   import type { Orden } from './orden.js';
   import Revancha from './Revancha.svelte';
   import Rival from './Rival.svelte';
@@ -32,6 +36,20 @@
 
   /** Jugadas recientes que se muestran en la mesa. */
   const JUGADAS_VISIBLES = 4;
+  /** Milisegundos entre una carta repartida y la siguiente. */
+  const PASO_REPARTO_MS = 70;
+  /** Duración de cada carta al llegar a la mano. */
+  const VUELO_REPARTO_MS = 400;
+
+  /** Si la vista es la de una ronda recién repartida: nadie robó todavía. */
+  function recienRepartida(vista: VistaPublica): boolean {
+    return (
+      vista.fase.tipo === 'jugando' &&
+      vista.juegos.length === 0 &&
+      vista.cartasPozo === 1 &&
+      vista.jugadores.every((j) => j.cartas === vista.mano.length && !j.bajado)
+    );
+  }
 
   let { estado, vista }: { estado: EstadoSala; vista: VistaPublica } = $props();
 
@@ -39,7 +57,9 @@
 
   let titulo: HTMLHeadingElement | undefined = $state();
   let seleccion = $state<string[]>([]);
-  let grupos = $state<GrupoBajada[]>([]);
+  let bloques = $state<Bloque[]>([]);
+  let rondaDeBloques = $state(0);
+  let repartiendo = $state(false);
   let orden = $state<Orden>('llegada');
   let ahora = $state(Date.now());
   let confirmandoSalida = $state(false);
@@ -58,9 +78,18 @@
   );
   const segundos = $derived(partida.segundosRestantes(ahora));
   const porId = $derived(new Map(vista.mano.map((c) => [c.id, c])));
-  const apartadas = $derived(new Set(grupos.flatMap((g) => g.cartaIds)));
+  const apartadas = $derived(new Set(bloques.flatMap((b) => b.cartaIds)));
+  const grupos = $derived(gruposDe(bloques));
   const validacion = $derived(validarBajada(vista.mano, grupos, vista.contrato));
-  const motivo = $derived(motivoBajada(validacion, vista.contrato));
+  /** Bloques que todavía no forman lo que piden. */
+  const pendientes = $derived(
+    bloques.flatMap((b, i) => (bloqueListo(b, porId) ? [] : [nombreBloque(bloques, i)])),
+  );
+  const motivo = $derived(
+    pendientes.length > 0
+      ? `Falta completar: ${pendientes.join(', ')}`
+      : motivoBajada(validacion, vista.contrato),
+  );
   const puedeBajarme = $derived(vista.puedeBajarse && validacion.ok);
   const elegida = $derived(seleccion.length === 1 ? (porId.get(seleccion[0] ?? '') ?? null) : null);
   /** Dónde cabe la carta elegida, si se puede acomodar. */
@@ -78,33 +107,29 @@
   const ocupado = $derived(partida.enviando || partida.animando);
   const pista = $derived(pistaDeAccion(vista));
 
-  function cartasDe(grupo: GrupoBajada): TipoCarta[] {
-    return grupo.cartaIds.flatMap((id) => porId.get(id) ?? []);
-  }
-
   function alternar(cartaId: string) {
     seleccion = seleccion.includes(cartaId)
       ? seleccion.filter((id) => id !== cartaId)
       : [...seleccion, cartaId];
   }
 
-  function formarGrupo() {
-    if (seleccion.length < 3) return;
-    grupos = [...grupos, { cartaIds: seleccion }];
-    seleccion = [];
+  function ponerEnBloque(indice: number, ids: string[] = seleccion) {
+    if (ids.length === 0) return;
+    bloques = poner(bloques, indice, ids);
+    seleccion = seleccion.filter((id) => !ids.includes(id));
   }
 
-  function quitarGrupo(indice: number) {
-    grupos = grupos.filter((_, i) => i !== indice);
+  function devolverAMano(cartaId: string) {
+    bloques = devolver(bloques, cartaId);
   }
 
   function elegirPunta(indice: number, punta: Punta) {
-    grupos = grupos.map((g, i) => (i === indice ? { ...g, punta } : g));
+    bloques = bloques.map((b, i) => (i === indice ? { ...b, punta } : b));
   }
 
   function usarSugerencia() {
     if (!vista.bajada) return;
-    grupos = vista.bajada.map((g) => ({ ...g, cartaIds: [...g.cartaIds] }));
+    bloques = llenarConBajada(vista.contrato, vista.bajada, porId);
     seleccion = [];
   }
 
@@ -158,8 +183,24 @@
     untrack(() => {
       const quedan = seleccion.filter((id) => ids.has(id));
       if (quedan.length !== seleccion.length) seleccion = quedan;
-      const validos = grupos.filter((g) => g.cartaIds.every((id) => ids.has(id)));
-      if (validos.length !== grupos.length) grupos = validos;
+      if (bloques.some((b) => b.cartaIds.some((id) => !ids.has(id)))) {
+        bloques = bloques.map((b) => ({ ...b, cartaIds: b.cartaIds.filter((id) => ids.has(id)) }));
+      }
+    });
+  });
+
+  $effect(() => {
+    // Con cada ronda nueva, bloques vacíos para su contrato y, si recién se repartió, el reparto animado.
+    const ronda = vista.ronda;
+    if (ronda === untrack(() => rondaDeBloques)) return;
+    untrack(() => {
+      rondaDeBloques = ronda;
+      bloques = bloquesPara(vista.contrato);
+      seleccion = [];
+      if (!recienRepartida(vista) || reducirMovimiento()) return;
+      repartiendo = true;
+      const total = vista.mano.length * PASO_REPARTO_MS + VUELO_REPARTO_MS;
+      setTimeout(() => (repartiendo = false), total + PASO_REPARTO_MS);
     });
   });
 
@@ -224,6 +265,7 @@
           turno={enJuego && vista.turnoDe === jugador.id}
           conectado={conectados.get(jugador.id) ?? true}
           segundos={enJuego && vista.turnoDe === jugador.id ? segundos : null}
+          {repartiendo}
         />
       {/each}
     </ul>
@@ -286,9 +328,10 @@
       >
         {#key vista.pozo?.id}
           <span
-            class="pozo-carta"
+            class={['pozo-carta', repartiendo && 'pozo-repartido']}
+            style:--retraso="{vista.mano.length * PASO_REPARTO_MS}ms"
             aria-hidden="true"
-            in:scale={{ duration: duracion(200), start: 0.7 }}
+            in:scale={{ duration: repartiendo ? 0 : duracion(200), start: 0.7 }}
           >
             {#if vista.pozo}
               <Carta carta={vista.pozo} />
@@ -326,63 +369,30 @@
       <p class={['pista', miTurno && 'pista-turno']} data-pista>{pista}</p>
     {/if}
 
-    {#if grupos.length > 0}
-      <div class="grupos" aria-label="Grupos para bajarte" role="group">
-        {#each grupos as grupo, i (grupo.cartaIds.join())}
-          {@const cartas = cartasDe(grupo)}
-          <div class="grupo">
-            <p class="grupo-titulo">Grupo {i + 1}</p>
-            <span class="grupo-cartas">
-              {#each cartas as carta (carta.id)}
-                <Carta {carta} mini />
-              {/each}
-            </span>
-            {#if comodinEnPunta(cartas)}
-              <span class="grupo-punta" role="group" aria-label={`Comodín del grupo ${i + 1}`}>
-                <button
-                  type="button"
-                  class="boton boton-secundario"
-                  aria-pressed={grupo.punta === 'abajo'}
-                  onclick={() => elegirPunta(i, 'abajo')}
-                >
-                  Comodín al inicio
-                </button>
-                <button
-                  type="button"
-                  class="boton boton-secundario"
-                  aria-pressed={grupo.punta !== 'abajo'}
-                  onclick={() => elegirPunta(i, 'arriba')}
-                >
-                  Comodín al final
-                </button>
-              </span>
-            {/if}
-            <button
-              type="button"
-              class="boton boton-enlace grupo-quitar"
-              aria-label={`Deshacer el grupo ${i + 1}`}
-              onclick={() => quitarGrupo(i)}
-            >
-              Deshacer
-            </button>
-          </div>
-        {/each}
-      </div>
+    {#if !propio?.bajado}
+      <Bloques
+        {bloques}
+        {porId}
+        elegidas={seleccion.length}
+        onponer={ponerEnBloque}
+        ondevolver={devolverAMano}
+        onpunta={elegirPunta}
+      />
     {/if}
 
-    <Mano mano={vista.mano} {seleccion} {apartadas} bind:orden onalternar={alternar} />
+    <Mano
+      mano={vista.mano}
+      {seleccion}
+      {apartadas}
+      {repartiendo}
+      arrastrables={!propio?.bajado}
+      bind:orden
+      onalternar={alternar}
+    />
 
     <div class="acciones-mano">
       {#if !propio?.bajado}
-        <button
-          type="button"
-          class="boton boton-secundario"
-          disabled={seleccion.length < 3}
-          onclick={formarGrupo}
-        >
-          Formar grupo
-        </button>
-        {#if vista.bajada && grupos.length === 0}
+        {#if vista.bajada && pendientes.length > 0}
           <button type="button" class="boton boton-secundario" onclick={usarSugerencia}>
             Armar mi contrato
           </button>
@@ -396,7 +406,7 @@
         >
           Bajarme
         </button>
-        {#if motivo && (vista.puedeBajarse || grupos.length > 0)}
+        {#if motivo && (vista.puedeBajarse || apartadas.size > 0)}
           <p id="motivo-bajada" class="ayuda">{motivo}</p>
         {/if}
       {/if}
@@ -589,52 +599,21 @@
     border: 2px solid var(--color-turno-borde);
   }
 
-  .grupos {
-    display: grid;
-    gap: var(--espacio-2);
+  .pozo-repartido {
+    animation: abrir-pozo 300ms ease-out var(--retraso) both;
   }
 
-  .grupo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--espacio-2);
-    padding: var(--espacio-2);
-    border: 2px dashed var(--borde-translucido);
-    border-radius: var(--radio-medio);
+  @keyframes abrir-pozo {
+    from {
+      opacity: 0;
+      transform: rotateY(90deg);
+    }
   }
 
-  .grupo-titulo {
-    font-size: var(--texto-xs);
-    font-weight: 800;
-  }
-
-  .grupo-cartas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-  }
-
-  .grupo-punta {
-    display: flex;
-    gap: var(--espacio-1);
-  }
-
-  .grupo-punta .boton {
-    width: auto;
-    padding: 0 var(--espacio-2);
-    font-size: var(--texto-xs);
-  }
-
-  .grupo-punta .boton[aria-pressed='true'] {
-    outline: 2px solid var(--color-primario);
-    outline-offset: -2px;
-  }
-
-  .grupo-quitar {
-    width: auto;
-    margin-left: auto;
-    padding: 0 var(--espacio-2);
+  @media (prefers-reduced-motion: reduce) {
+    .pozo-repartido {
+      animation: none;
+    }
   }
 
   .acciones-mano {

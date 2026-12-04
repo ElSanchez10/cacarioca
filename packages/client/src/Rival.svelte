@@ -11,12 +11,15 @@
     turno,
     conectado,
     segundos,
+    repartiendo = false,
   }: {
     jugador: JugadorVisible;
     turno: boolean;
     conectado: boolean;
     /** Segundos que le quedan si tiene el turno; `null` sin temporizador. */
     segundos: number | null;
+    /** Los dorsos llegan uno a uno, como al repartir. */
+    repartiendo?: boolean;
   } = $props();
 </script>
 
@@ -33,7 +36,9 @@
   </p>
   <div class="rival-mano" aria-label={cantidadCartas(jugador.cartas)} role="img">
     {#each { length: Math.min(jugador.cartas, DORSOS_MAXIMOS) }, i (i)}
-      <span class="rival-dorso" aria-hidden="true"><Carta carta={null} mini /></span>
+      <span class={['rival-dorso', repartiendo && 'repartida']} style:--i={i} aria-hidden="true">
+        <Carta carta={null} mini />
+      </span>
     {/each}
     <span class="rival-cantidad" aria-hidden="true">{jugador.cartas}</span>
   </div>
@@ -77,6 +82,23 @@
     display: flex;
     align-items: center;
     min-height: calc(var(--ancho-mini) * 1.4);
+  }
+
+  .repartida {
+    animation: llegar 300ms ease-out calc(var(--i) * 140ms) both;
+  }
+
+  @keyframes llegar {
+    from {
+      opacity: 0;
+      transform: translateY(2rem) scale(0.5);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .repartida {
+      animation: none;
+    }
   }
 
   .rival-dorso + .rival-dorso {

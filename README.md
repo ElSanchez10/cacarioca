@@ -50,7 +50,9 @@ Si el mazo se acaba, se rebaraja el pozo menos su carta de arriba. Si vuelve a a
 ### En la mesa
 
 - Toca el mazo o el pozo para robar.
-- Toca cartas de tu mano para elegirlas. Con 3 o más, «Formar grupo» las aparta como un grupo; cuando tus grupos cumplen el contrato, «Bajarme» se habilita. Si no, la mesa dice qué falta.
+- Al empezar cada ronda se ve el reparto: las cartas llegan una a una.
+- Sobre tu mano están los bloques de tu contrato («Trío 1», «Escala 1»…). Elige cartas y toca «Poner aquí» (en el computador también puedes arrastrarlas). Tocar una carta del bloque la devuelve a la mano. El bloque se pone verde con «✓ Listo» cuando forma lo que pide; con todos listos, «Bajarme» se habilita. Nadie más ve tus bloques hasta que te bajas.
+- «Armar mi contrato» llena los bloques si tu mano ya alcanza.
 - Con una sola carta elegida, «Botar» (o tocar el pozo) la bota. Si ya te bajaste, los juegos donde cabe se iluminan: toca «Aquí», «◀ Inicio» o «Final ▶» para acomodarla.
 - «Por número» y «Por palo» ordenan tu mano.
 - Todo se puede hacer con el teclado: Tab para moverse y Enter o Espacio para elegir.

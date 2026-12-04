@@ -1,7 +1,7 @@
 import type { Carta, Juego, VistaPublica, VistaSala } from '@cacarioca/shared';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Mesa from './Mesa.svelte';
 import { EstadoSala } from './sala.svelte.js';
 import { crearSocketFalso } from './socketFalso.js';
@@ -45,6 +45,7 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'getAnimations');
   Reflect.deleteProperty(Element.prototype, 'animate');
+  vi.unstubAllGlobals();
 });
 
 describe('Mesa', () => {
@@ -67,7 +68,15 @@ describe('Mesa', () => {
     expect(acciones()).toEqual([{ tipo: 'robar_mazo' }]);
   });
 
-  it('«Bajarme» se habilita solo con grupos que cumplen el contrato y explica por qué', async () => {
+  it('muestra un bloque por cada trío y escala del contrato', () => {
+    montar(vistaDePrueba({ ronda: 2, contrato: { trios: 1, escalas: 1 } }));
+
+    expect(screen.getByRole('group', { name: 'Trío 1, sin completar' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Escala 1, sin completar' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: /^Trío 2/ })).toBeNull();
+  });
+
+  it('«Bajarme» se habilita solo con todos los bloques listos y explica qué falta', async () => {
     const { acciones } = montar(
       vistaDePrueba({
         paso: 'jugar',
@@ -79,18 +88,21 @@ describe('Mesa', () => {
     const bajarme = () => screen.getByRole('button', { name: 'Bajarme' }) as HTMLButtonElement;
 
     expect(bajarme().disabled).toBe(true);
-    expect(screen.getByText('Arma los grupos del contrato: 2 tríos')).toBeTruthy();
+    expect(screen.getByText('Falta completar: Trío 1, Trío 2')).toBeTruthy();
     for (const nombre of ['7 de picas', '7 de corazones', '7 de diamantes']) {
       await fireEvent.click(carta(nombre));
     }
-    await fireEvent.click(screen.getByRole('button', { name: 'Formar grupo' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Poner en Trío 1' }));
+    const trio = screen.getByRole('group', { name: 'Trío 1, listo' });
+    expect(within(trio).getByText('✓ Listo')).toBeTruthy();
+    expect(trio.classList.contains('bloque-listo')).toBe(true);
     expect(bajarme().disabled).toBe(true);
-    expect(screen.getByText('Tus grupos forman 1 trío; la ronda pide 2 tríos')).toBeTruthy();
+    expect(screen.getByText('Falta completar: Trío 2')).toBeTruthy();
 
     for (const nombre of ['K de picas', 'K de corazones', 'K de tréboles']) {
       await fireEvent.click(carta(nombre));
     }
-    await fireEvent.click(screen.getByRole('button', { name: 'Formar grupo' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Poner en Trío 2' }));
     expect(bajarme().disabled).toBe(false);
     await fireEvent.click(bajarme());
 
@@ -102,20 +114,34 @@ describe('Mesa', () => {
     ]);
   });
 
-  it('un grupo que no es trío ni escala se señala y se puede deshacer', async () => {
+  it('un bloque que no forma lo que pide no se marca listo, y sus cartas vuelven a la mano', async () => {
     montar(vistaDePrueba({ paso: 'jugar', puedeBajarse: true, mano: [...sietes, nueve] }));
     for (const nombre of ['7 de picas', '7 de corazones', '9 de picas']) {
       await fireEvent.click(carta(nombre));
     }
-    await fireEvent.click(screen.getByRole('button', { name: 'Formar grupo' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Poner en Trío 1' }));
 
-    expect(screen.getByText('El grupo 1 no es un trío ni una escala')).toBeTruthy();
+    const bloque = screen.getByRole('group', { name: 'Trío 1, sin completar' });
+    expect(bloque.classList.contains('bloque-listo')).toBe(false);
     expect(screen.queryByRole('button', { name: '9 de picas' })).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Deshacer el grupo 1' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Devolver 9 de picas a la mano' }));
     expect(carta('9 de picas')).toBeTruthy();
   });
 
-  it('«Armar mi contrato» usa la bajada que ofrece el motor', async () => {
+  it('una carta arrastrada a un bloque queda puesta en él', async () => {
+    montar(vistaDePrueba({ paso: 'jugar', puedeBajarse: true, mano: [...sietes, nueve] }));
+
+    await fireEvent.drop(screen.getByRole('group', { name: 'Trío 2, sin completar' }), {
+      dataTransfer: { getData: () => nueve.id },
+    });
+
+    const bloque = screen.getByRole('group', { name: 'Trío 2, sin completar' });
+    expect(
+      within(bloque).getByRole('button', { name: 'Devolver 9 de picas a la mano' }),
+    ).toBeTruthy();
+  });
+
+  it('«Armar mi contrato» llena los bloques con la bajada que ofrece el motor', async () => {
     montar(
       vistaDePrueba({
         paso: 'jugar',
@@ -127,13 +153,14 @@ describe('Mesa', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Armar mi contrato' }));
 
-    expect(screen.getByRole('group', { name: 'Grupos para bajarte' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Trío 1, listo' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Trío 2, listo' })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Bajarme' }) as HTMLButtonElement).disabled).toBe(
       false,
     );
   });
 
-  it('con el comodín en una punta se elige si va al inicio o al final', async () => {
+  it('con el comodín en una punta de la escala se elige si va al inicio o al final', async () => {
     const escala = [
       { id: 'comodin-1', tipo: 'comodin' } as Carta,
       normal('picas', 3),
@@ -142,6 +169,7 @@ describe('Mesa', () => {
     ];
     const { acciones } = montar(
       vistaDePrueba({
+        ronda: 2,
         paso: 'jugar',
         puedeBajarse: true,
         contrato: { trios: 1, escalas: 1 },
@@ -151,23 +179,63 @@ describe('Mesa', () => {
     for (const nombre of ['Comodín', '3 de picas', '4 de picas', '5 de picas']) {
       await fireEvent.click(carta(nombre));
     }
-    await fireEvent.click(screen.getByRole('button', { name: 'Formar grupo' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Poner en Escala 1' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Comodín al inicio' }));
     for (const nombre of ['7 de picas', '7 de corazones', '7 de tréboles']) {
       await fireEvent.click(carta(nombre));
     }
-    await fireEvent.click(screen.getByRole('button', { name: 'Formar grupo' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Poner en Trío 1' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Bajarme' }));
 
     expect(acciones()).toEqual([
       {
         tipo: 'bajarse',
         grupos: [
-          { cartaIds: escala.map((c) => c.id), punta: 'abajo' },
           { cartaIds: [sietes[0]!.id, sietes[1]!.id, sieteTreboles.id] },
+          { cartaIds: escala.map((c) => c.id), punta: 'abajo' },
         ],
       },
     ]);
+  });
+
+  describe('reparto', () => {
+    const recienRepartida = () =>
+      vistaDePrueba({
+        mano: [...sietes, ...reyes],
+        jugadores: [
+          { id: 'j1', nombre: 'Ana', cartas: 6, bajado: false, puntos: 0, rondasGanadas: 0 },
+          { id: 'j2', nombre: 'Beto', cartas: 6, bajado: false, puntos: 0, rondasGanadas: 0 },
+        ],
+      });
+
+    it('al empezar la ronda las cartas llegan a la mano una tras otra', () => {
+      montar(recienRepartida());
+
+      const cartas = [...document.querySelectorAll<HTMLElement>('.mano li')];
+      expect(cartas).toHaveLength(6);
+      expect(cartas.every((li) => li.classList.contains('repartida'))).toBe(true);
+      expect(cartas.map((li) => li.style.getPropertyValue('--i'))).toEqual([
+        '0',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+      ]);
+    });
+
+    it('a mitad de ronda no se reparte de nuevo', () => {
+      montar(vistaDePrueba());
+      expect(document.querySelectorAll('.mano li.repartida')).toHaveLength(0);
+    });
+
+    it('con movimiento reducido no hay animación de reparto', () => {
+      vi.stubGlobal('matchMedia', (consulta: string) => ({
+        matches: consulta === '(prefers-reduced-motion: reduce)',
+      }));
+      montar(recienRepartida());
+      expect(document.querySelectorAll('.mano li.repartida')).toHaveLength(0);
+    });
   });
 
   it('bota la carta elegida con el botón o tocando el pozo', async () => {
