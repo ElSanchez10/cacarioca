@@ -1,0 +1,398 @@
+:root {
+  color-scheme: dark;
+
+  /* Tapete azul profundo y acento rojo */
+  --tapete: #173a6e;
+  --tapete-claro: #24508f;
+  --tapete-oscuro: #0a1c38;
+  --acento-sombra: #8f231c;
+  --acento-hondo: #e2483d;
+  --superficie-translucida: rgba(6, 18, 40, 0.62);
+  --borde-translucido: rgba(140, 180, 255, 0.22);
+  --relleno-suave: rgba(255, 255, 255, 0.08);
+  --fuente-titulo: 'Lilita One', 'Nunito Sans', system-ui, sans-serif;
+
+  /* Superficies y texto */
+  --color-fondo: #0d2347;
+  --color-superficie: #102a52;
+  --color-texto: #eef3ff;
+  --color-texto-atenuado: #c3d0ea;
+  --color-borde: #2c4a7c;
+  --color-borde-campo: #7f9ccc;
+
+  /* Acento rojo: botones principales, enlaces y turno */
+  --color-primario: #ff8a80;
+  --color-primario-hover: #ff9f97;
+  --color-primario-activo: #ffb4ad;
+  --color-sobre-primario: #14080a;
+
+  /* Estados */
+  --color-peligro: #ffb199;
+  --color-peligro-hover: #ffc7b5;
+  --color-sobre-peligro: #14080a;
+  --color-peligro-fondo: #3d1f22;
+  --color-peligro-texto: #ffd0c2;
+  --color-exito: #6fdc8c;
+  --color-exito-fondo: #16301f;
+  --color-exito-texto: #a8ecbb;
+  --color-aviso-fondo: #3a300d;
+  --color-aviso-texto: #ffe3a0;
+  --color-aviso-borde: #e0a62a;
+
+  /* Interacción */
+  --color-foco: #ffe08a;
+  --color-deshabilitado-fondo: #253d66;
+  --color-deshabilitado-texto: #a9b8d6;
+
+  /* Turno */
+  --color-turno-fondo: #5a2230;
+  --color-turno-borde: #ff8a80;
+
+  /* Avatares de los jugadores */
+  --color-avatar-rojo: #ff8a80;
+  --color-avatar-amarillo: #f5c21b;
+  --color-avatar-verde: #5fd08a;
+  --color-avatar-azul: #7fb2ff;
+  --color-sobre-avatar: #0b1426;
+
+  /* Cartas de baraja inglesa */
+  --color-carta-fondo: #f5e7cc;
+  --color-palo-rojo: #b3311b;
+  --color-palo-negro: #22201c;
+  --color-dorso: #173a6e;
+  --color-dorso-raya: #e2483d;
+  --color-dorso-emblema: #f5e7cc;
+  --ancho-carta: clamp(2.6rem, 12vw, 4rem);
+  --ancho-mini: clamp(1.6rem, 7vw, 2.25rem);
+
+  /* Espaciado (base 4 px) */
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+  --espacio-7: 3rem;
+
+  /* Radios */
+  --radio-chico: 6px;
+  --radio-medio: 10px;
+  --radio-grande: 16px;
+  --radio-pildora: 999px;
+  --radio-tarjeta: 24px;
+
+  /* Sombras */
+  --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
+  --sombra-banner: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --sombra-carta: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --sombra-carta-jugable: 0 6px 12px rgba(0, 0, 0, 0.55);
+
+  /* Tipografía */
+  --fuente-base: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --texto-xs: 0.8125rem;
+  --texto-s: 0.875rem;
+  --texto-m: 1rem;
+  --texto-l: 1.25rem;
+  --texto-xl: 1.5rem;
+  --texto-titulo: clamp(2.25rem, 11vw, 3.5rem);
+  --texto-codigo: clamp(2rem, 10vw, 3rem);
+
+  /* Medidas */
+  --ancho-contenedor: 30rem;
+  --ancho-mesa: 40rem;
+  --texto-fin: clamp(1.75rem, 8vw, 2.5rem);
+  --alto-control: 2.75rem;
+  --grosor-foco: 3px;
+  --transicion: 150ms ease-out;
+
+  font-family: var(--fuente-base);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --ancho-mesa: 64rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(
+      ellipse at 50% 18%,
+      var(--tapete-claro) 0%,
+      var(--tapete) 45%,
+      var(--tapete-oscuro) 100%
+    )
+    fixed;
+  background-color: var(--tapete-oscuro);
+  color: var(--color-texto);
+  font-family: var(--fuente-base);
+  font-size: var(--texto-m);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--fuente-titulo);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+:focus-visible {
+  outline: var(--grosor-foco) solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100dvh;
+  padding: var(--espacio-6) var(--espacio-4);
+}
+
+.columna {
+  display: grid;
+  gap: var(--espacio-5);
+  width: 100%;
+  max-width: var(--ancho-contenedor);
+  min-width: 0;
+}
+
+.tarjeta {
+  display: grid;
+  gap: var(--espacio-4);
+  min-width: 0;
+  padding: var(--espacio-4);
+  background: var(--superficie-translucida);
+  border: 1px solid var(--borde-translucido);
+  border-radius: var(--radio-tarjeta);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+@media (min-width: 401px) {
+  .tarjeta {
+    padding: var(--espacio-5);
+  }
+}
+
+@media (min-width: 768px) {
+  .pagina {
+    padding: var(--espacio-7) var(--espacio-5);
+  }
+}
+
+h2 {
+  font-size: var(--texto-l);
+  line-height: 1.3;
+}
+
+.boton {
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0 var(--espacio-5);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font: 900 var(--texto-m) / 1.2 var(--fuente-base);
+  cursor: pointer;
+  transition:
+    background-color var(--transicion),
+    border-color var(--transicion),
+    color var(--transicion),
+    transform var(--transicion),
+    filter var(--transicion);
+}
+
+.boton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.boton:disabled {
+  background: var(--color-deshabilitado-fondo);
+  border-color: var(--color-deshabilitado-fondo);
+  color: var(--color-deshabilitado-texto);
+  cursor: not-allowed;
+}
+
+.boton-primario:not(:disabled) {
+  background: linear-gradient(180deg, var(--color-primario), var(--acento-hondo));
+  background-origin: border-box;
+  color: var(--color-sobre-primario);
+  box-shadow:
+    0 4px 0 var(--acento-sombra),
+    0 8px 16px rgba(0, 0, 0, 0.3);
+}
+
+.boton-primario:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.boton-primario:active:not(:disabled) {
+  box-shadow: 0 2px 0 var(--acento-sombra);
+  transform: translateY(2px);
+}
+
+.boton-secundario:not(:disabled) {
+  background: var(--relleno-suave);
+  border-color: transparent;
+  color: var(--color-texto);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.boton-secundario:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+
+.boton-peligro:not(:disabled) {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-peligro) 65%, transparent);
+  color: var(--color-peligro);
+}
+
+.boton-peligro:hover:not(:disabled) {
+  background: var(--color-peligro-fondo);
+}
+
+.boton-enlace {
+  background: transparent;
+  color: var(--color-primario);
+  text-decoration: underline;
+}
+
+.boton-enlace:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+
+.boton-enlace:hover {
+  color: var(--color-primario-hover);
+}
+
+.boton-enlace:active {
+  color: var(--color-primario-activo);
+}
+
+.campo {
+  display: grid;
+  gap: var(--espacio-1);
+  min-width: 0;
+}
+
+.campo label {
+  font-size: var(--texto-s);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.campo input {
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0 var(--espacio-3);
+  background: var(--relleno-suave);
+  color: var(--color-texto);
+  border: 2px solid var(--color-borde-campo);
+  border-radius: 12px;
+  font: inherit;
+  font-size: var(--texto-m);
+  font-weight: 700;
+}
+
+.campo input:hover:not(:disabled) {
+  border-color: var(--color-texto-atenuado);
+}
+
+.campo input:focus {
+  border-color: var(--color-primario);
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--color-peligro);
+}
+
+.campo input:disabled {
+  background: var(--color-deshabilitado-fondo);
+  border-color: var(--color-deshabilitado-fondo);
+  color: var(--color-deshabilitado-texto);
+  cursor: not-allowed;
+}
+
+.mensaje-error {
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-peligro-fondo);
+  color: var(--color-peligro-texto);
+  border-left: 4px solid var(--color-peligro);
+  border-radius: var(--radio-chico);
+  font-size: var(--texto-s);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ayuda {
+  color: var(--color-texto-atenuado);
+  font-size: var(--texto-s);
+  text-align: center;
+}
+
+.pila-pie {
+  margin-top: var(--espacio-1);
+  font-size: var(--texto-s);
+  font-weight: 600;
+  text-align: center;
+}
+
+.pila-cantidad {
+  display: block;
+  color: var(--color-texto-atenuado);
+  font-size: var(--texto-xs);
+  font-weight: 400;
+}
+
+.titulo-pantalla:focus {
+  outline: none;
+}
+
+/* Oculta el texto en pantalla y lo deja disponible para lectores de pantalla. */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Celular en horizontal: la mesa usa el ancho y menos margen vertical. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  :root {
+    --ancho-mesa: 60rem;
+  }
+
+  .pagina {
+    padding: var(--espacio-2) var(--espacio-4);
+  }
+}

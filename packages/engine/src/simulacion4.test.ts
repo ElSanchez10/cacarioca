@@ -1,0 +1,12 @@
+import { describe, it } from 'vitest';
+import { simularPartidas } from './simulacion.prueba.js';
+
+describe('simulación de partidas completas', () => {
+  it(
+    '100 partidas de 4 jugadores juegan las 7 rondas sin violar invariantes',
+    { timeout: 120_000 },
+    () => {
+      simularPartidas(4, 100);
+    },
+  );
+});

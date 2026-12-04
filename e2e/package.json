@@ -1,0 +1,17 @@
+{
+  "name": "@cacarioca/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run && playwright test",
+    "test:red": "vitest run",
+    "test:navegador": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.0",
+    "@cacarioca/shared": "*",
+    "socket.io-client": "^4.8.4"
+  }
+}

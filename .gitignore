@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+agent-docs/
+test-results/
