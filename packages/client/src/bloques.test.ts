@@ -9,6 +9,7 @@ import {
   llenarConBajada,
   nombreBloque,
   poner,
+  vaciar,
 } from './bloques.js';
 
 function normal(palo: 'picas' | 'corazones' | 'diamantes', numero: number): Carta {
@@ -79,6 +80,17 @@ describe('bloques', () => {
     bloques = poner(bloques, 1, ['corazones-7']);
     expect(bloques.map((b) => b.cartaIds)).toEqual([['picas-7'], ['corazones-7']]);
     expect(devolver(bloques, 'picas-7').map((b) => b.cartaIds)).toEqual([[], ['corazones-7']]);
+  });
+
+  it('vaciar devuelve todas las cartas de un bloque y olvida la punta del comodín', () => {
+    const bloques = [
+      { tipo: 'escala' as const, cartaIds: ['corazones-3', 'comodin-1'], punta: 'abajo' as const },
+      { tipo: 'trio' as const, cartaIds: ['picas-7'] },
+    ];
+    expect(vaciar(bloques, 0)).toEqual([
+      { tipo: 'escala', cartaIds: [] },
+      { tipo: 'trio', cartaIds: ['picas-7'] },
+    ]);
   });
 
   it('llena los bloques con la bajada del motor según el tipo de cada grupo', () => {

@@ -8,6 +8,7 @@
     nombreBloque,
     type Bloque,
   } from './bloques.js';
+  import { sinRepeticion } from './teclado.js';
   import { nombreCarta } from './textos.js';
 
   let {
@@ -16,6 +17,7 @@
     elegidas,
     onponer,
     ondevolver,
+    onvaciar,
     onpunta,
   }: {
     bloques: readonly Bloque[];
@@ -25,10 +27,23 @@
     /** Pone en el bloque las cartas indicadas o, sin ellas, las elegidas. */
     onponer: (indice: number, ids?: string[]) => void;
     ondevolver: (cartaId: string) => void;
+    /** Devuelve a la mano todas las cartas del bloque. */
+    onvaciar: (indice: number) => void;
     onpunta: (indice: number, punta: Punta) => void;
   } = $props();
 
   let encima = $state<number | null>(null);
+  /** Bloque que espera la confirmación para vaciarse. */
+  let vaciando = $state<number | null>(null);
+
+  function pulsarVaciar(indice: number) {
+    if (vaciando !== indice) {
+      vaciando = indice;
+      return;
+    }
+    vaciando = null;
+    onvaciar(indice);
+  }
 
   function soltar(evento: DragEvent, indice: number) {
     evento.preventDefault();
@@ -88,6 +103,22 @@
               ? '+ Poner'
               : `${cartas.length}/${LARGO_BLOQUE[bloque.tipo]}`}
         </span>
+        {#if cartas.length > 0}
+          <button
+            type="button"
+            class={['bloque-vaciar', vaciando === i && 'bloque-vaciar-confirmar']}
+            aria-label={vaciando === i
+              ? `Confirmar: devolver a la mano las cartas de ${nombre}`
+              : `Vaciar ${nombre}`}
+            onclick={() => pulsarVaciar(i)}
+            onkeydown={sinRepeticion}
+            onblur={() => {
+              if (vaciando === i) vaciando = null;
+            }}
+          >
+            {vaciando === i ? '¿Vaciar?' : '✕'}
+          </button>
+        {/if}
       </p>
       <span class="bloque-cartas" style:--n={cartas.length + huecos}>
         {#each cartas as carta (carta.id)}
@@ -190,6 +221,7 @@
 
   .bloque-cabecera {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: var(--espacio-1);
     min-width: 0;
@@ -211,6 +243,38 @@
 
   .bloque-estado {
     flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  /* Encima de la bandeja; el área de toque crece sin agrandar la cabecera. */
+  .bloque-vaciar {
+    position: relative;
+    flex-shrink: 0;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    margin-block: -0.4rem;
+    margin-right: calc(var(--espacio-1) * -1);
+    padding: 0 var(--espacio-1);
+    background: transparent;
+    color: var(--color-texto-atenuado);
+    border: 0;
+    border-radius: var(--radio-chico);
+    font: 900 0.75rem / 1 var(--fuente-base);
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .bloque-vaciar:hover {
+    background: var(--relleno-suave);
+    color: var(--color-texto);
+  }
+
+  .bloque-vaciar-confirmar,
+  .bloque-vaciar-confirmar:hover {
+    background: var(--color-peligro);
+    color: var(--color-sobre-peligro);
   }
 
   .bloque-listo .bloque-estado {

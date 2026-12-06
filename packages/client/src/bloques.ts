@@ -107,6 +107,16 @@ export function poner(
   });
 }
 
+/** Devuelve a la mano todas las cartas del bloque indicado. */
+export function vaciar(bloques: readonly Bloque[], indice: number): Bloque[] {
+  return bloques.map((b, i) => {
+    if (i !== indice) return b;
+    const vacio: Bloque = { tipo: b.tipo, cartaIds: [] };
+    if (b.larga) vacio.larga = b.larga;
+    return vacio;
+  });
+}
+
 /** Devuelve la carta a la mano. */
 export function devolver(bloques: readonly Bloque[], cartaId: string): Bloque[] {
   return bloques.map((b) => ({ ...b, cartaIds: b.cartaIds.filter((id) => id !== cartaId) }));

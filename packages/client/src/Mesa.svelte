@@ -11,6 +11,7 @@
     llenarConBajada,
     nombreBloque,
     poner,
+    vaciar,
     type Bloque,
   } from './bloques.js';
   import Carta from './Carta.svelte';
@@ -154,6 +155,10 @@
 
   function devolverAMano(cartaId: string) {
     bloques = devolver(bloques, cartaId);
+  }
+
+  function vaciarBloque(indice: number) {
+    bloques = vaciar(bloques, indice);
   }
 
   function elegirPunta(indice: number, punta: Punta) {
@@ -494,6 +499,7 @@
           elegidas={seleccion.length}
           onponer={ponerEnBloque}
           ondevolver={devolverAMano}
+          onvaciar={vaciarBloque}
           onpunta={elegirPunta}
         />
       {/if}

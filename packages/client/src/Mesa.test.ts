@@ -128,6 +128,26 @@ describe('Mesa', () => {
     expect(carta('9 de picas')).toBeTruthy();
   });
 
+  it('vaciar un bloque pide confirmación y devuelve sus cartas a la mano', async () => {
+    montar(vistaDePrueba({ paso: 'jugar', puedeBajarse: true, mano: [...sietes, nueve] }));
+    for (const nombre of ['7 de picas', '7 de corazones']) {
+      await fireEvent.click(carta(nombre));
+    }
+    await fireEvent.click(screen.getByRole('button', { name: 'Poner en Trío 1' }));
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Vaciar Trío 1' }));
+    expect(screen.queryByRole('button', { name: '7 de picas' })).toBeNull();
+    await fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Confirmar: devolver a la mano las cartas de Trío 1',
+      }),
+    );
+
+    expect(carta('7 de picas')).toBeTruthy();
+    expect(carta('7 de corazones')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Vaciar Trío 1' })).toBeNull();
+  });
+
   it('una carta arrastrada a un bloque queda puesta en él', async () => {
     montar(vistaDePrueba({ paso: 'jugar', puedeBajarse: true, mano: [...sietes, nueve] }));
 
