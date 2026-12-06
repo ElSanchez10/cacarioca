@@ -20,22 +20,22 @@ Cada librería exporta una condición `source` que apunta a `src/index.ts`. Type
 
 Reglas puras de la Carioca, sin Node, DOM ni red:
 
-- **Mazo** (`mazo.ts`): baraja inglesa con 2 comodines por baraja; 2 barajas (108 cartas) hasta 4 jugadores y 3 (162) con 5 o 6. Cada carta tiene un id único aunque se repita.
-- **Rondas** (`rondas.ts`): los contratos de las 9 rondas como datos (`CONTRATOS`), con cuántos tríos y escalas pide cada una; la 8 y la 9 piden una escala de 13 (`larga`: sucia o real, que forma `formarLarga`). También `REBARAJADAS_MAXIMAS`.
+- **Mazo** (`mazo.ts`): baraja inglesa con 2 comodines por baraja; 2 barajas (108 cartas) hasta 4 jugadores y 3 (162) con 5 o 6. Cada carta tiene un id único aunque se repita. `crearMazo(barajas, false)` lo arma sin comodines, para las rondas de escala de 13.
+- **Rondas** (`rondas.ts`): los contratos de las 9 rondas como datos (`CONTRATOS`), con cuántos tríos y escalas pide cada una; la 8 y la 9 piden una escala de 13 (`larga`: sucia o real, que forma `formarLarga`). Cada partida guarda en `contratos` sus rondas: todas o, con `tresEscalas: false`, sin la de 3 escalas (`contratosDePartida`); `contratoActual` da el de la ronda en curso. También `REBARAJADAS_MAXIMAS`.
 - **Combinaciones** (`combinaciones.ts`), sin estado de partida:
   - `formarTrio`: 3 o más cartas del mismo número, de cualquier palo;
   - `formarEscala`: de 4 a 13 cartas seguidas del mismo palo, sin repetir número; es circular (Q-K-A-2 vale) y se valida probando cada número de inicio. Se guarda como palo, número de inicio y cartas en orden; `numerosDe` da el número de cada una;
   - un comodín como máximo por combinación; ocupa un número fijo y, si cabe en las dos puntas, `punta` elige cuál (por defecto, arriba);
   - `extender` agrega una carta a un trío o a una punta de una escala, y `dondeCaben` lista en qué juego y punta cabe cada carta.
 - `iniciarPartida({ jugadores, semilla })` crea la partida con los jugadores en orden y un RNG sfc32 con semilla: la misma semilla da la misma partida. Admite de 2 a 6 jugadores.
-- `repartirRonda(jugadores, ronda, rng)` baraja, da 12 cartas a cada uno y abre el pozo con una carta que no sea comodín. La ronda 1 la empieza el primero de la lista y cada ronda siguiente, el que sigue.
+- `repartirRonda(jugadores, ronda, rng, comodines)` baraja (sin comodines en las rondas de escala de 13), da 12 cartas a cada uno y abre el pozo con una carta que no sea comodín. La ronda 1 la empieza el primero de la lista y cada ronda siguiente, el que sigue.
 - `aplicar(estado, jugadorId, accion)` es el reducer. Devuelve un `Resultado`: `{ ok: true, valor: { estado, eventos } }` o `{ ok: false, error }` con un `CodigoError`. Nunca modifica lo que recibe y cada acción aceptada sube la versión en 1.
 - **Turno:** primero se roba (`robar_mazo` o `robar_pozo`, solo la carta de arriba) y después se juega:
   - `bajarse { grupos }`: el contrato exacto de la ronda, con tríos de 3 cartas y escalas de 4 (salvo la de 13), nunca en el primer turno propio;
   - `acomodar { cartaId, juegoId, punta? }`: solo quien ya se bajó, desde su turno siguiente, en cualquier juego de la mesa;
   - `botar { cartaId }`: termina el turno. Un comodín solo se bota si es lo único que queda en la mano.
 - **Mazo agotado:** se rebaraja el pozo menos su carta de arriba. Si se acaba después de rebarajarlo `REBARAJADAS_MAXIMAS` veces, la ronda se cierra sin ganador y todos suman su mano.
-- **Fin de ronda:** quien se queda sin cartas (al botar, acomodar o bajarse) gana la ronda y suma 0; los demás suman su mano (`puntaje.ts`: 2–9 su número; 10, J, Q y K valen 10; As 20; comodín 30). La fase pasa a `ronda_terminada` hasta que llega `siguiente_ronda`, que reparte la ronda siguiente. Tras la 7, la fase es `terminada` y gana quien tiene menos puntos; en empate, quien ganó más rondas.
+- **Fin de ronda:** quien se queda sin cartas (al botar, acomodar o bajarse) gana la ronda y suma 0; los demás suman su mano (`puntaje.ts`: 2–9 su número; 10, J, Q y K valen 10; As 20; comodín 30). La fase pasa a `ronda_terminada` hasta que llega `siguiente_ronda`, que reparte la ronda siguiente. Tras la última, la fase es `terminada` y gana quien tiene menos puntos; en empate, quien ganó más rondas.
 - **Fases** como unión discriminada: `jugando`, `ronda_terminada` (con `ganadorId`, `null` si nadie salió) y `terminada` (con `ganadorId`).
 - **Eventos** públicos (`robo_mazo`, `robo_pozo`, `rebarajado`, `bajo`, `acomodo`, `boto`, `turno`, `fin_ronda`, `nueva_ronda` y `fin_partida`). Solo llevan cartas que quedan a la vista (la robada del pozo, la botada, la acomodada y los juegos bajados) y alimentan los anuncios y las animaciones del cliente.
 - `vistaPara(estado, jugadorId)` arma lo que ve cada jugador: su mano, cuántas cartas tienen los demás, si se bajaron y sus puntos, la carta de arriba del pozo, cuántas quedan en el mazo, la ronda con su contrato, los juegos bajados, de quién es el turno, qué puede hacer (`puedeRobarMazo`, `puedeBajarse`, etc.), dónde cabe cada carta (`acomodos`) y los resultados de cada ronda. Nunca incluye manos ajenas ni el mazo.
@@ -109,7 +109,7 @@ Definido en `packages/shared/src/salas.ts`. Las acciones del cliente llevan siem
   - bloques del contrato (`Bloques.svelte`, lógica en `bloques.ts`): una bandeja por cada trío y escala de la ronda, sobre la mano, con un hueco por carta. Se llenan eligiendo cartas y tocando la bandeja, arrastrándolas o con «Armar mi contrato» (la `bajada` de la vista). Cada bloque se valida con `formarTrio` o `formarEscala` del motor, reexportados por `shared`, y con su largo exacto (3 o 4), y se marca en verde con «✓ Listo». «Bajarme» se habilita cuando además `validarBajada` acepta los grupos; si no, se dice qué falta. Si el comodín de una escala cabe en las dos puntas, se elige cuál. Tocar una carta de la bandeja la devuelve a la mano, y «✕» vacía la bandeja tras confirmar. Los bloques viven solo en el navegador;
   - reparto animado al empezar cada ronda (cartas de la mano, dorsos de los rivales y luego el pozo), solo si nadie robó todavía, para no repetirlo al reconectarse;
   - `FinRonda.svelte`: entre rondas, el resultado en una capa encima de la mesa con los puntos; al terminar, el ganador, el marcador y la revancha;
-  - `Marcador.svelte`: las 9 rondas con su contrato y los puntos de cada jugador.
+  - `Marcador.svelte`: las rondas de la partida (`vista.contratos`) con su contrato y los puntos de cada jugador.
 - **Cartas** (`Carta.svelte`): baraja inglesa con el estilo de Carecaca (fondo crema, índice en dos esquinas, palo al centro), comodín con un retrato (`assets/comodin.webp`) y dorso de Carioca en azul y rojo con un rombo y una «C». Variante mini para la mesa y los rivales. Los estados (elegida, cabe aquí, no disponible) llevan una marca o un rayado además del color.
 - **Paleta:** tapete azul profundo y acento rojo, con tokens en `:root` (`app.css`). El texto cumple contraste AA sobre el tapete y sobre las cartas.
 - **Movimiento:** las cartas entran y se reordenan con transiciones de Svelte. `movimiento.ts` las deja en 0 ms si el sistema pide reducir el movimiento.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aplicar } from './aplicar.js';
 import { carta, cartas, estadoDePrueba } from './cartas.prueba.js';
 import { formarEscala, formarTrio } from './combinaciones.js';
+import { contratosDePartida } from './rondas.js';
 import type { Accion, Carta, Estado, Juego, ResultadoAccion } from './tipos.js';
 
 function aplicado(estado: Estado, jugadorId: string, accion: Accion): ResultadoAccion {
@@ -480,7 +481,7 @@ describe('fin de ronda y de partida', () => {
   });
 
   it('en la ronda 8, quien se baja con la escala sucia de 13 cartas sale y gana la ronda', () => {
-    const estado = listaParaJugar('A♠ 2♥ 3♦ 4♣ 5♠ 6♥ 🃏 8♣ 9♠ 10♥ J♦ Q♣ K♠', { ronda: 8 });
+    const estado = listaParaJugar('A♠ 2♥ 3♦ 4♣ 5♠ 6♥ 7♦ 8♣ 9♠ 10♥ J♦ Q♣ K♠', { ronda: 8 });
     const { estado: despues, eventos } = aplicado(estado, 'a', {
       tipo: 'bajarse',
       grupos: [{ cartaIds: ids(estado, 'a', ...Array.from({ length: 13 }, (_, i) => i)) }],
@@ -499,6 +500,23 @@ describe('fin de ronda y de partida', () => {
         grupos: [{ cartaIds: ids(estado, 'a', ...Array.from({ length: 13 }, (_, i) => i)) }],
       }),
     ).toEqual({ ok: false, error: 'COMBINACION_INVALIDA' });
+  });
+
+  it('en las rondas de escala de 13 se reparte sin comodines', () => {
+    const tras = (ronda: number) =>
+      aplicado(
+        estadoDePrueba({}, { ronda, fase: { tipo: 'ronda_terminada', ganadorId: 'a' } }),
+        'a',
+        { tipo: 'siguiente_ronda' },
+      ).estado;
+    const comodines = (estado: Estado) =>
+      [...estado.mazo, ...estado.pozo, ...estado.jugadores.flatMap((j) => j.mano)].filter(
+        (c) => c.tipo === 'comodin',
+      ).length;
+
+    expect(comodines(tras(6))).toBe(4);
+    expect(comodines(tras(7))).toBe(0);
+    expect(comodines(tras(8))).toBe(0);
   });
 
   it('entre rondas solo se acepta repartir la siguiente', () => {
@@ -539,6 +557,20 @@ describe('fin de ronda y de partida', () => {
 
     expect(despues.fase).toEqual({ tipo: 'terminada', ganadorId: 'b' });
     expect(eventos.at(-1)).toEqual({ tipo: 'fin_partida', ganadorId: 'b' });
+  });
+
+  it('sin la ronda de 3 escalas, la partida termina tras la ronda 8, la escala real', () => {
+    const estado = estadoDePrueba(
+      { a: '5♠', b: '2♥', c: '3♦' },
+      { paso: 'jugar', ronda: 8, contratos: contratosDePartida(false) },
+      { a: { bajado: true, turnos: 3, puntos: 100 }, b: { puntos: 40 }, c: { puntos: 60 } },
+    );
+    const { estado: despues } = aplicado(estado, 'a', {
+      tipo: 'botar',
+      cartaId: ids(estado, 'a', 0)[0] ?? '',
+    });
+
+    expect(despues.fase).toEqual({ tipo: 'terminada', ganadorId: 'b' });
   });
 
   it('en empate de puntos gana quien ganó más rondas', () => {

@@ -84,18 +84,14 @@ function tomar(molde: Molde, libres: Carta[]): Carta[] | null {
   return elegidas;
 }
 
-/** Una carta de cada número del As a la K; en la real, todas de un mismo palo y sin comodines. */
+/** Una carta normal de cada número del As a la K; en la real, todas de un mismo palo. */
 function buscarLarga(mano: readonly Carta[], real: boolean): Carta[] | null {
   const normales = mano.filter((c): c is CartaNormal => c.tipo === 'normal');
-  const comodines = mano.filter((c) => c.tipo === 'comodin');
   const palos: (Palo | null)[] = real ? [...PALOS] : [null];
   for (const palo of palos) {
     const elegidas: Carta[] = [];
-    const libres = real ? [] : [...comodines];
     for (let n = 1; n <= MAX_ESCALA; n++) {
-      const carta =
-        normales.find((c) => c.numero === n && (palo === null || c.palo === palo)) ??
-        libres.shift();
+      const carta = normales.find((c) => c.numero === n && (palo === null || c.palo === palo));
       if (!carta) break;
       elegidas.push(carta);
     }

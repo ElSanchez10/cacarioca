@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { RONDAS, validarBajada, type Punta, type VistaPublica } from '@cacarioca/shared';
+  import { validarBajada, type Punta, type VistaPublica } from '@cacarioca/shared';
   import { onMount, tick, untrack } from 'svelte';
   import { scale } from 'svelte/transition';
   import Bloques from './Bloques.svelte';
@@ -320,8 +320,8 @@
 <div class={['mesa', enJuego && 'mesa-jugando']}>
   <header class={['barra', miTurno && 'barra-turno']}>
     <p class="ronda">
-      <span aria-hidden="true">{vista.ronda}/{RONDAS}</span>
-      <span class="solo-lector">Ronda {vista.ronda} de {RONDAS}</span>
+      <span aria-hidden="true">{vista.ronda}/{vista.contratos.length}</span>
+      <span class="solo-lector">Ronda {vista.ronda} de {vista.contratos.length}</span>
     </p>
     <p class="contrato">
       <span class="solo-lector">Contrato:</span>

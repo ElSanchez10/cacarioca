@@ -15,8 +15,11 @@ export function barajasPara(jugadores: number): number {
   return jugadores <= 4 ? 2 : 3;
 }
 
-/** Mazo de las barajas indicadas con 2 comodines cada una, siempre en el mismo orden y con los mismos ids. */
-export function crearMazo(barajas: number): Carta[] {
+/**
+ * Mazo de las barajas indicadas con 2 comodines cada una, o sin ellos si `comodines` es falso;
+ * siempre en el mismo orden y con los mismos ids.
+ */
+export function crearMazo(barajas: number, comodines = true): Carta[] {
   const mazo: Carta[] = [];
   for (let baraja = 1; baraja <= barajas; baraja++) {
     for (const palo of PALOS) {
@@ -25,6 +28,7 @@ export function crearMazo(barajas: number): Carta[] {
       }
     }
   }
+  if (!comodines) return mazo;
   for (let n = 1; n <= barajas * COMODINES_POR_BARAJA; n++) {
     mazo.push({ id: `comodin-${n}`, tipo: 'comodin' });
   }

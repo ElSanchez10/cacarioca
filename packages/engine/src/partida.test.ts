@@ -40,6 +40,15 @@ describe('iniciarPartida', () => {
     });
   });
 
+  it('juega las 9 rondas salvo que se quite la de 3 escalas', () => {
+    expect(partida(2).contratos).toHaveLength(9);
+    const resultado = iniciarPartida({ jugadores: jugadores(2), semilla: 's', tresEscalas: false });
+    expect(resultado.ok && resultado.valor.contratos).toHaveLength(8);
+    expect(resultado.ok && resultado.valor.contratos.some((c) => c.escalas === 3 && !c.larga)).toBe(
+      false,
+    );
+  });
+
   it('con 4 jugadores reparte 12 a cada uno, abre el pozo y deja 59 en el mazo', () => {
     const estado = partida(4);
 

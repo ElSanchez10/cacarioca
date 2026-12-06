@@ -295,7 +295,7 @@ describe('registro de salas', () => {
 
     it('solo el anfitrión cambia las opciones, en la sala de espera', () => {
       const { registro, sala, ana, beto } = salaDeTres();
-      const opciones = { segundosTurno: 60 } as const;
+      const opciones = { segundosTurno: 60, tresEscalas: true } as const;
 
       expect(vistaSala(sala).opciones).toEqual(OPCIONES_SALA_POR_DEFECTO);
       expect(registro.cambiarOpciones(sala.codigo, beto.id, opciones)).toEqual({
@@ -379,9 +379,18 @@ describe('registro de salas', () => {
       expect(sala.partida?.turno).toBe(0);
     });
 
+    it('sin la ronda de 3 escalas, la partida empieza con 8 rondas', () => {
+      const { registro, sala, ana } = salaDeTres();
+      registro.cambiarOpciones(sala.codigo, ana.id, { segundosTurno: 0, tresEscalas: false });
+
+      registro.iniciarPartida(sala.codigo, ana.id, 's');
+
+      expect(sala.partida?.contratos).toHaveLength(8);
+    });
+
     it('la revancha empieza cuando aceptan todos, con las mismas opciones y por quien sigue al ganador', () => {
       const { registro, sala, ana, beto, caro } = salaDeTres();
-      const opciones = { segundosTurno: 15 } as const;
+      const opciones = { segundosTurno: 15, tresEscalas: true } as const;
       registro.cambiarOpciones(sala.codigo, ana.id, opciones);
       registro.iniciarPartida(sala.codigo, ana.id, 's');
       terminarPartida(registro, sala, beto.id);

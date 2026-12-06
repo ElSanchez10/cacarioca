@@ -63,7 +63,7 @@ export interface Jugador {
 
 /**
  * `ronda_terminada` es la pausa entre rondas, con el marcador a la vista; `terminada`, el fin
- * de la partida tras la ronda 7.
+ * de la partida tras la última ronda.
  */
 export type Fase =
   | { readonly tipo: 'jugando' }
@@ -93,8 +93,10 @@ export type EstadoRng = readonly [number, number, number, number];
 export interface Estado {
   readonly version: number;
   readonly fase: Fase;
-  /** Ronda actual, de 1 a 7. */
+  /** Ronda actual, de 1 a `contratos.length`. */
   readonly ronda: number;
+  /** Contrato de cada ronda de esta partida, en orden. */
+  readonly contratos: readonly Contrato[];
   readonly jugadores: readonly Jugador[];
   /** Índice en `jugadores` de quien tiene el turno. */
   readonly turno: number;
@@ -188,6 +190,8 @@ export interface JugadorInicial {
 export interface ConfigPartida {
   readonly jugadores: readonly JugadorInicial[];
   readonly semilla: string;
+  /** Si se juega la ronda de tres escalas; por defecto, sí. */
+  readonly tresEscalas?: boolean;
 }
 
 export interface JugadorVisible {
@@ -204,6 +208,8 @@ export interface VistaPublica {
   readonly fase: Fase;
   readonly ronda: number;
   readonly contrato: Contrato;
+  /** Contrato de cada ronda de esta partida, en orden. */
+  readonly contratos: readonly Contrato[];
   readonly jugadorId: string;
   readonly mano: readonly Carta[];
   readonly jugadores: readonly JugadorVisible[];

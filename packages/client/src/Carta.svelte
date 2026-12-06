@@ -107,7 +107,9 @@
     border: 0;
     border-radius: calc(var(--w) * 0.14);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    /* Misma letra en todas partes, aunque la carta quede dentro de un botón que no la hereda. */
     font: inherit;
+    font-family: var(--fuente-base);
     user-select: none;
     transition:
       transform var(--transicion),

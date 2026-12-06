@@ -111,6 +111,7 @@ export function crearRegistroSalas(azar: (maximo: number) => number = randomInt)
     const resultado = iniciarPartida({
       jugadores: orden.map(({ id, nombre }) => ({ id, nombre })),
       semilla,
+      tresEscalas: sala.opciones.tresEscalas,
     });
     if (!resultado.ok) throw new Error(`No se pudo iniciar la partida: ${resultado.error}`);
     sala.partida = resultado.valor;

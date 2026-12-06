@@ -385,7 +385,7 @@ describe('Mesa', () => {
       codigo: 'ABCDE',
       anfitrionId: 'j1',
       enPartida: false,
-      opciones: { segundosTurno: 30 },
+      opciones: { segundosTurno: 30, tresEscalas: true },
       revancha: ['j2'],
       jugadores: [
         { id: 'j1', nombre: 'Ana', conectado: true },

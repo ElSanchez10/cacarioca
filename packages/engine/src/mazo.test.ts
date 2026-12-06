@@ -5,6 +5,8 @@ describe('crearMazo', () => {
   it('arma 108 cartas con 2 barajas y 162 con 3', () => {
     expect(crearMazo(2)).toHaveLength(108);
     expect(crearMazo(3)).toHaveLength(162);
+    expect(crearMazo(2, false)).toHaveLength(104);
+    expect(crearMazo(3, false).some((c) => c.tipo === 'comodin')).toBe(false);
   });
 
   it('incluye 2 comodines por baraja', () => {

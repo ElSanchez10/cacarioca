@@ -366,22 +366,36 @@ describe('Chat, opciones y expulsión en la sala de espera', () => {
 
     expect(falso.emisiones.at(-1)).toEqual({
       evento: 'sala:opciones',
-      datos: { segundosTurno: 60 },
+      datos: { segundosTurno: 60, tresEscalas: true },
     });
-    falso.recibir('sala:estado', { ...tres, opciones: { segundosTurno: 60 } });
+    falso.recibir('sala:estado', { ...tres, opciones: { segundosTurno: 60, tresEscalas: true } });
     flushSync();
     expect(screen.getByRole<HTMLInputElement>('radio', { name: '60 s' }).checked).toBe(true);
   });
 
   it('quien no es anfitrión ve las opciones como resumen de solo lectura', async () => {
-    await entrarComo('j2', { ...tres, opciones: { segundosTurno: 60 } });
+    await entrarComo('j2', { ...tres, opciones: { segundosTurno: 60, tresEscalas: true } });
 
     expect(screen.queryByRole('radio')).toBeNull();
     const filas = [...document.querySelectorAll('.opcion-fila')].map((f) =>
       f.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(filas).toEqual(['Tiempo de turno 60 s Si no juegas a tiempo, el servidor juega por ti']);
+    expect(filas).toEqual([
+      'Tiempo de turno 60 s Si no juegas a tiempo, el servidor juega por ti',
+      'Ronda de 3 escalas Sí Se juegan las 9 rondas',
+    ]);
     expect(screen.getByText('Solo el anfitrión puede cambiar las opciones')).toBeTruthy();
+  });
+
+  it('el anfitrión puede quitar la ronda de 3 escalas', async () => {
+    const { falso } = await entrarComo('j1', tres);
+
+    await fireEvent.click(screen.getByRole('checkbox', { name: 'Ronda de 3 escalas' }));
+
+    expect(falso.emisiones.filter((e) => e.evento === 'sala:opciones').at(-1)?.datos).toEqual({
+      segundosTurno: 0,
+      tresEscalas: false,
+    });
   });
 
   it('mientras espera la confirmación de una opción, ignora otro cambio', async () => {

@@ -74,6 +74,31 @@ describe('bloques', () => {
     expect(cartasDelBloque({ ...escala, punta: 'abajo' }, porId)[0]?.id).toBe('comodin-1');
   });
 
+  it('una escala a medio armar se muestra ordenada, también si da la vuelta por el As', () => {
+    const extra = [normal('corazones', 12), normal('corazones', 13), normal('corazones', 1)];
+    const conExtra = new Map([...porId, ...extra.map((c) => [c.id, c] as const)]);
+    const orden = (tipo: 'escala' | 'larga', cartaIds: string[]) =>
+      cartasDelBloque({ tipo, cartaIds }, conExtra).map((c) => c.id);
+
+    expect(orden('escala', ['corazones-5', 'corazones-3'])).toEqual(['corazones-3', 'corazones-5']);
+    expect(orden('escala', ['comodin-1', 'corazones-5', 'corazones-3'])).toEqual([
+      'corazones-3',
+      'comodin-1',
+      'corazones-5',
+    ]);
+    expect(orden('escala', ['corazones-1', 'corazones-12', 'corazones-13'])).toEqual([
+      'corazones-12',
+      'corazones-13',
+      'corazones-1',
+    ]);
+    expect(orden('larga', ['corazones-13', 'picas-7', 'corazones-1', 'corazones-3'])).toEqual([
+      'corazones-1',
+      'corazones-3',
+      'picas-7',
+      'corazones-13',
+    ]);
+  });
+
   it('poner mueve cartas entre bloques y devolver las saca', () => {
     let bloques = bloquesPara({ trios: 2, escalas: 0 });
     bloques = poner(bloques, 0, ['picas-7', 'corazones-7']);

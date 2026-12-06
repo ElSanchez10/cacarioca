@@ -49,14 +49,59 @@ function combinacionDe(bloque: Bloque, cartas: readonly Carta[]) {
   return formarEscala(cartas, bloque.punta);
 }
 
+type CartaNormal = Extract<Carta, { tipo: 'normal' }>;
+
+/**
+ * Escala a medio armar, de menor a mayor. Es circular: empieza después del salto más grande
+ * entre números, así Q-K-A queda en ese orden. Un comodín va en el único hueco de una carta si lo
+ * hay; si no, al final.
+ */
+function ordenarEscalaParcial(cartas: readonly Carta[], circular: boolean): Carta[] {
+  const normales = cartas
+    .filter((c): c is CartaNormal => c.tipo === 'normal')
+    .sort((a, b) => a.numero - b.numero || a.palo.localeCompare(b.palo));
+  const comodines = cartas.filter((c) => c.tipo === 'comodin');
+  if (normales.length === 0) return [...comodines];
+
+  let inicio = 0;
+  if (circular) {
+    let mayorSalto = -1;
+    for (let i = 0; i < normales.length; i++) {
+      const actual = normales[i]!.numero;
+      const siguiente = normales[(i + 1) % normales.length]!.numero;
+      const salto = (siguiente - actual + 13) % 13;
+      if (salto > mayorSalto) {
+        mayorSalto = salto;
+        inicio = (i + 1) % normales.length;
+      }
+    }
+  }
+  const ordenadas: Carta[] = [...normales.slice(inicio), ...normales.slice(0, inicio)];
+
+  const huecos = ordenadas.flatMap((carta, i) => {
+    const siguiente = ordenadas[i + 1];
+    if (!siguiente || carta.tipo !== 'normal' || siguiente.tipo !== 'normal') return [];
+    return (siguiente.numero - carta.numero + 13) % 13 === 2 ? [i + 1] : [];
+  });
+  const [comodin, ...resto] = comodines;
+  if (comodin && huecos.length === 1) {
+    ordenadas.splice(huecos[0]!, 0, comodin);
+    return [...ordenadas, ...resto];
+  }
+  return [...ordenadas, ...comodines];
+}
+
 /**
  * Cartas del bloque para mostrar: si forman lo que pide el bloque, en el orden de la
- * combinación (la escala de su inicio a su fin); si no, como se pusieron.
+ * combinación (la escala de su inicio a su fin). Si no, las escalas se ordenan igual por número
+ * y los tríos quedan como se pusieron.
  */
 export function cartasDelBloque(bloque: Bloque, porId: ReadonlyMap<string, Carta>): Carta[] {
   const cartas = cartasDe(bloque, porId);
   const combinacion = combinacionDe(bloque, cartas);
-  return combinacion && combinacion.tipo === bloque.tipo ? [...combinacion.cartas] : cartas;
+  if (combinacion && combinacion.tipo === bloque.tipo) return [...combinacion.cartas];
+  if (bloque.tipo === 'trio') return cartas;
+  return ordenarEscalaParcial(cartas, bloque.tipo === 'escala');
 }
 
 /** Cartas que lleva cada bloque al bajarse. */

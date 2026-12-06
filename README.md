@@ -14,7 +14,7 @@ Si se recarga la página o se corta la conexión, se vuelve al mismo asiento.
 
 ### Reglas
 
-Se juega con baraja inglesa y comodines: 2 barajas y 4 comodines (108 cartas) hasta 4 jugadores, y 3 barajas y 6 comodines (162) con 5 o 6. Una partida tiene 9 rondas; en cada una se reparten 12 cartas a cada jugador y se da vuelta una para abrir el pozo.
+Se juega con baraja inglesa y comodines: 2 barajas y 4 comodines (108 cartas) hasta 4 jugadores, y 3 barajas y 6 comodines (162) con 5 o 6. En las rondas de escala de 13 (sucia y real) el mazo va sin comodines. Una partida tiene 9 rondas (8 si el anfitrión quita la de 3 escalas); en cada una se reparten 12 cartas a cada jugador y se da vuelta una para abrir el pozo.
 
 **Contratos.** Cada ronda pide bajar exactamente estas combinaciones:
 
@@ -36,7 +36,7 @@ Se juega con baraja inglesa y comodines: 2 barajas y 4 comodines (108 cartas) ha
 - **Escala:** 4 o más cartas seguidas del mismo palo, sin repetir número y con un máximo de 13. Al bajarse lleva exactamente 4; las demás se acomodan en turnos siguientes. Es circular: el As une la K con el 2, así que Q-K-A-2 vale.
 - **Comodín:** uno como máximo por combinación. Ocupa un número fijo y lo conserva; si en una escala puede ir en cualquiera de las dos puntas, quien se baja elige cuál. Un comodín bajado no se puede recuperar.
 - Dos escalas del mismo palo valen como dos, aunque se toquen.
-- **Escala sucia** (ronda 8): las 13 cartas del As a la K, de cualquier palo; los comodines ocupan los números que faltan.
+- **Escala sucia** (ronda 8): las 13 cartas del As a la K, de cualquier palo y sin comodines.
 - **Escala real** (ronda 9): las 13 cartas del As a la K, de un solo palo y sin comodines.
 - En esas dos rondas se reparten 12 cartas: la robada completa la 13.ª y quien se baja con su escala sale y gana la ronda en ese momento.
 
@@ -48,7 +48,7 @@ Se juega con baraja inglesa y comodines: 2 barajas y 4 comodines (108 cartas) ha
 
 Si el mazo se acaba, se rebaraja el pozo menos su carta de arriba. Si vuelve a acabarse después de rebarajarlo 2 veces, la ronda termina sin ganador.
 
-**Fin de ronda y puntaje.** La ronda termina cuando alguien se queda sin cartas, al botar o al acomodar la última. Quien sale suma 0; los demás suman lo que les queda en la mano: del 2 al 9, su número; 10, J, Q y K, 10; el As, 20; el comodín, 30. Tras la ronda 9 gana quien tiene menos puntos; en empate, quien ganó más rondas.
+**Fin de ronda y puntaje.** La ronda termina cuando alguien se queda sin cartas, al botar o al acomodar la última. Quien sale suma 0; los demás suman lo que les queda en la mano: del 2 al 9, su número; 10, J, Q y K, 10; el As, 20; el comodín, 30. Tras la última ronda gana quien tiene menos puntos; en empate, quien ganó más rondas.
 
 **Tiempo.** Por defecto el turno no tiene límite. Si el anfitrión elige un tiempo y a alguien se le acaba, o si quien tiene el turno se desconecta (20 segundos), el servidor roba del mazo y bota por él la carta que más puntos vale (nunca un comodín si tiene otra); no se baja ni acomoda. Entre rondas hay una pausa de 10 segundos con el resultado a la vista; «Siguiente ronda» la salta.
 
@@ -68,9 +68,10 @@ Si el mazo se acaba, se rebaraja el pozo menos su carta de arriba. Si vuelve a a
 
 Solo el anfitrión las cambia, en la sala de espera:
 
-| Opción          | Qué hace                                       |
-| --------------- | ---------------------------------------------- |
-| Tiempo de turno | Sin límite (por defecto), 15, 30 o 60 segundos |
+| Opción             | Qué hace                                                        |
+| ------------------ | --------------------------------------------------------------- |
+| Tiempo de turno    | Sin límite (por defecto), 15, 30 o 60 segundos                  |
+| Ronda de 3 escalas | Se juega (por defecto) o se salta: la partida queda en 8 rondas |
 
 ### Entre partidas
 

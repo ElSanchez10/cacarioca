@@ -57,7 +57,7 @@
     if (bloque.tipo === 'escala') return '4 seguidas del mismo palo';
     return bloque.larga === 'real'
       ? 'Las 13 del As a la K, de un solo palo y sin comodines'
-      : 'Las 13 del As a la K, de cualquier palo, con comodines';
+      : 'Las 13 del As a la K, de cualquier palo y sin comodines';
   }
 </script>
 

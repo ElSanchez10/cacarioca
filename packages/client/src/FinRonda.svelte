@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { RONDAS, type VistaPublica } from '@cacarioca/shared';
+  import { type VistaPublica } from '@cacarioca/shared';
   import { onMount } from 'svelte';
   import { scale } from 'svelte/transition';
   import Marcador from './Marcador.svelte';
@@ -93,7 +93,7 @@
       </tbody>
     </table>
     <p class="ayuda" role="status">
-      {resultado.ronda < RONDAS
+      {resultado.ronda < vista.contratos.length
         ? `La ronda ${resultado.ronda + 1} empieza${segundos !== null ? ` en ${segundos} s` : ' en un momento'}`
         : ''}
     </p>

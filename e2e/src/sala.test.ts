@@ -69,8 +69,10 @@ describe('sala con amigos por red', () => {
       'sala:estado',
       (v) => v.opciones.segundosTurno === 60,
     );
-    expect(await ana.emitWithAck('sala:opciones', { segundosTurno: 60 })).toEqual({ ok: true });
-    expect((await opciones).opciones).toEqual({ segundosTurno: 60 });
+    expect(
+      await ana.emitWithAck('sala:opciones', { segundosTurno: 60, tresEscalas: true }),
+    ).toEqual({ ok: true });
+    expect((await opciones).opciones).toEqual({ segundosTurno: 60, tresEscalas: true });
 
     const mensaje = esperar<MensajeChat>(caro, 'chat:mensaje');
     expect(await beto.emitWithAck('chat:enviar', { texto: '¡a jugar!' })).toEqual({ ok: true });

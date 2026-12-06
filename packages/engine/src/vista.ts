@@ -7,7 +7,7 @@ import {
   puedeRobarPozo,
 } from './aplicar.js';
 import { buscarBajada } from './bajada.js';
-import { contratoDe } from './rondas.js';
+import { contratoActual } from './rondas.js';
 import type { Estado, Resultado, VistaPublica } from './tipos.js';
 
 /** Lo que puede ver un jugador de la partida: su mano y solo la cantidad de cartas de los demás. */
@@ -16,7 +16,7 @@ export function vistaPara(estado: Estado, jugadorId: string): Resultado<VistaPub
   if (!propio) return { ok: false, error: 'JUGADOR_NO_EXISTE' };
   const enTurno = estado.jugadores[estado.turno];
   if (!enTurno) throw new Error('Estado de partida inconsistente');
-  const contrato = contratoDe(estado.ronda);
+  const contrato = contratoActual(estado);
   const bajarse = puedeBajarse(estado, jugadorId);
 
   return {
@@ -26,6 +26,7 @@ export function vistaPara(estado: Estado, jugadorId: string): Resultado<VistaPub
       fase: estado.fase,
       ronda: estado.ronda,
       contrato,
+      contratos: estado.contratos,
       jugadorId,
       mano: propio.mano,
       jugadores: estado.jugadores.map((j) => ({

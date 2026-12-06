@@ -36,6 +36,8 @@ const textoChat = z
   .regex(/^\P{Cc}*$/u);
 const opcionesSala = z.object({
   segundosTurno: z.literal(SEGUNDOS_TURNO),
+  /** Si se juega la ronda de tres escalas. */
+  tresEscalas: z.boolean().default(true),
 });
 
 /** Argumentos de cada evento del cliente, sin contar la función de respuesta. */
@@ -63,6 +65,7 @@ export type SegundosTurno = OpcionesSala['segundosTurno'];
 
 export const OPCIONES_SALA_POR_DEFECTO: OpcionesSala = {
   segundosTurno: 0,
+  tresEscalas: true,
 };
 
 export type CodigoErrorSala =

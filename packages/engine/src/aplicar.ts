@@ -3,7 +3,7 @@ import { dondeCaben, extender } from './combinaciones.js';
 import { repartirRonda } from './partida.js';
 import { ganadorDePartida, puntosDeMano } from './puntaje.js';
 import { barajar } from './rng.js';
-import { REBARAJADAS_MAXIMAS, RONDAS, contratoDe } from './rondas.js';
+import { REBARAJADAS_MAXIMAS, contratoActual } from './rondas.js';
 import type {
   Accion,
   Carta,
@@ -93,7 +93,7 @@ function cerrarRonda(
     fase: { tipo: 'ronda_terminada', ganadorId },
   };
   const conResultado: Evento[] = [...eventos, { tipo: 'fin_ronda', resultado }];
-  if (estado.ronda < RONDAS) return aceptar(cerrada, conResultado);
+  if (estado.ronda < estado.contratos.length) return aceptar(cerrada, conResultado);
 
   const campeon = ganadorDePartida(jugadores);
   return aceptar({ ...cerrada, fase: { tipo: 'terminada', ganadorId: campeon.id } }, [
@@ -164,7 +164,7 @@ function bajarse(
 ): Resultado<ResultadoAccion> {
   if (jugador.bajado) return rechazar('YA_TE_BAJASTE');
   if (jugador.turnos === 0) return rechazar('PRIMER_TURNO');
-  const validada = validarBajada(jugador.mano, grupos, contratoDe(estado.ronda));
+  const validada = validarBajada(jugador.mano, grupos, contratoActual(estado));
   if (!validada.ok) return rechazar(validada.error);
 
   const juegos: Juego[] = validada.combinaciones.map((combinacion, i) => ({
@@ -233,7 +233,10 @@ function botar(estado: Estado, jugador: Jugador, cartaId: string): Resultado<Res
 
 function siguienteRonda(estado: Estado): Resultado<ResultadoAccion> {
   if (estado.fase.tipo !== 'ronda_terminada') return rechazar('FASE_INVALIDA');
-  const ronda = repartirRonda(estado.jugadores, estado.ronda + 1, estado.rng);
+  const siguiente = estado.ronda + 1;
+  // En las rondas de escala de 13 no se reparten comodines.
+  const comodines = !contratoActual({ ronda: siguiente, contratos: estado.contratos }).larga;
+  const ronda = repartirRonda(estado.jugadores, siguiente, estado.rng, comodines);
   const enTurno = ronda.jugadores[ronda.turno];
   if (!enTurno) throw new Error('Estado de partida inconsistente');
   return aceptar({ ...estado, ...ronda, fase: { tipo: 'jugando' } }, [

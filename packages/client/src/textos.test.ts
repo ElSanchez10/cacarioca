@@ -97,24 +97,33 @@ describe('textos', () => {
 
 describe('reglasDeSala', () => {
   it('por defecto el turno no tiene límite de tiempo', () => {
-    expect(reglasDeSala(OPCIONES_SALA_POR_DEFECTO)).toEqual([
-      {
-        nombre: 'Tiempo de turno',
-        valor: 'Sin límite',
-        detalle:
-          'Cada uno se toma el tiempo que quiera; si alguien se desconecta, el servidor juega por él',
-      },
-    ]);
+    expect(reglasDeSala(OPCIONES_SALA_POR_DEFECTO)[0]).toEqual({
+      nombre: 'Tiempo de turno',
+      valor: 'Sin límite',
+      detalle:
+        'Cada uno se toma el tiempo que quiera; si alguien se desconecta, el servidor juega por él',
+    });
   });
 
   it('con tiempo de turno, avisa que el servidor juega si no se juega a tiempo', () => {
-    expect(reglasDeSala({ segundosTurno: 30 })).toEqual([
-      {
-        nombre: 'Tiempo de turno',
-        valor: '30 s',
-        detalle: 'Si no juegas a tiempo, el servidor juega por ti',
-      },
-    ]);
+    expect(reglasDeSala({ segundosTurno: 30, tresEscalas: true })[0]).toEqual({
+      nombre: 'Tiempo de turno',
+      valor: '30 s',
+      detalle: 'Si no juegas a tiempo, el servidor juega por ti',
+    });
+  });
+
+  it('dice si se juega la ronda de 3 escalas', () => {
+    expect(reglasDeSala(OPCIONES_SALA_POR_DEFECTO)[1]).toEqual({
+      nombre: 'Ronda de 3 escalas',
+      valor: 'Sí',
+      detalle: 'Se juegan las 9 rondas',
+    });
+    expect(reglasDeSala({ segundosTurno: 0, tresEscalas: false })[1]).toEqual({
+      nombre: 'Ronda de 3 escalas',
+      valor: 'No',
+      detalle: 'Se salta la ronda de 3 escalas: la partida tiene 8 rondas',
+    });
   });
 });
 

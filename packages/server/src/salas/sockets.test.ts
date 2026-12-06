@@ -994,7 +994,7 @@ describe('salas por Socket.IO', () => {
       /** Sala de prueba con 30 segundos de turno. */
       async function mesaConTiempo(...nombres: string[]) {
         const creada = await mesa(...nombres);
-        salas.obtener(creada.codigo)!.opciones = { segundosTurno: 30 };
+        salas.obtener(creada.codigo)!.opciones = { segundosTurno: 30, tresEscalas: true };
         return creada;
       }
 
@@ -1528,7 +1528,10 @@ describe('salas por Socket.IO', () => {
         await iniciar({ semilla: () => 'corto' });
         const { jugadores } = await mesa('Ana', 'Beto');
         expect(
-          await jugadores[0]!.cliente.emitWithAck('sala:opciones', { segundosTurno: 15 }),
+          await jugadores[0]!.cliente.emitWithAck('sala:opciones', {
+            segundosTurno: 15,
+            tresEscalas: true,
+          }),
         ).toEqual({ ok: true });
         const recibidos = avisos(jugadores[1]!.cliente);
         const [vista] = await empezar(jugadores);
@@ -1623,7 +1626,7 @@ describe('salas por Socket.IO', () => {
         await iniciar();
         const { jugadores } = await mesa('Ana', 'Beto');
         const [ana, beto] = jugadores;
-        const opciones = { segundosTurno: 60 } as const;
+        const opciones = { segundosTurno: 60, tresEscalas: true } as const;
 
         expect(await beto!.cliente.emitWithAck('sala:opciones', opciones)).toEqual({
           ok: false,
@@ -1703,7 +1706,10 @@ describe('salas por Socket.IO', () => {
       it('cuando todos aceptan la revancha empieza otra partida por quien sigue al ganador', async () => {
         await iniciar();
         const { codigo, jugadores } = await mesa('Ana', 'Beto', 'Caro');
-        await jugadores[0]!.cliente.emitWithAck('sala:opciones', { segundosTurno: 15 });
+        await jugadores[0]!.cliente.emitWithAck('sala:opciones', {
+          segundosTurno: 15,
+          tresEscalas: true,
+        });
         const [vista] = await empezar(jugadores);
         expect(await jugadores[0]!.cliente.emitWithAck('sala:revancha')).toEqual({
           ok: false,

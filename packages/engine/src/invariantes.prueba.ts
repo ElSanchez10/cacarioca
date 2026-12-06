@@ -1,16 +1,16 @@
 import { avanzar, MAX_ESCALA, MIN_ESCALA, MIN_TRIO } from './combinaciones.js';
 import { barajasPara, crearMazo } from './mazo.js';
-import { RONDAS } from './rondas.js';
 import type { Carta, Estado, Juego, VistaPublica } from './tipos.js';
 
-const MAZOS = new Map<number, Map<string, Carta>>();
+const MAZOS = new Map<string, Map<string, Carta>>();
 
-/** Cartas del mazo de referencia por id, según la cantidad de barajas. */
-function mazoDeReferencia(barajas: number): Map<string, Carta> {
-  let mazo = MAZOS.get(barajas);
+/** Cartas del mazo de referencia por id, según la cantidad de barajas y si lleva comodines. */
+function mazoDeReferencia(barajas: number, comodines = true): Map<string, Carta> {
+  const clave = `${barajas}:${comodines}`;
+  let mazo = MAZOS.get(clave);
   if (!mazo) {
-    mazo = new Map(crearMazo(barajas).map((c) => [c.id, c]));
-    MAZOS.set(barajas, mazo);
+    mazo = new Map(crearMazo(barajas, comodines).map((c) => [c.id, c]));
+    MAZOS.set(clave, mazo);
   }
   return mazo;
 }
@@ -80,7 +80,8 @@ function problemasDelJuego(juego: Juego): string[] {
  */
 export function problemasDelEstado(estado: Estado): string[] {
   const problemas: string[] = [];
-  const mazo = mazoDeReferencia(barajasPara(estado.jugadores.length));
+  const comodines = !estado.contratos[estado.ronda - 1]?.larga;
+  const mazo = mazoDeReferencia(barajasPara(estado.jugadores.length), comodines);
   const cartas = todasLasCartas(estado);
   if (cartas.length !== mazo.size)
     problemas.push(`hay ${cartas.length} cartas en lugar de ${mazo.size}`);
@@ -95,7 +96,7 @@ export function problemasDelEstado(estado: Estado): string[] {
   if (!Number.isInteger(estado.turno) || !estado.jugadores[estado.turno]) {
     problemas.push(`el turno ${estado.turno} no apunta a un jugador`);
   }
-  if (estado.ronda < 1 || estado.ronda > RONDAS)
+  if (estado.ronda < 1 || estado.ronda > estado.contratos.length)
     problemas.push(`la ronda ${estado.ronda} no existe`);
   const ids = estado.jugadores.map((j) => j.id);
   for (const juego of estado.juegos) {

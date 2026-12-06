@@ -1,4 +1,4 @@
-import type { VistaPublica } from '@cacarioca/shared';
+import { CONTRATOS, type VistaPublica } from '@cacarioca/shared';
 
 /** Vista de Ana (`j1`) en su turno contra Beto (`j2`), con los cambios indicados. */
 export function vistaDePrueba(cambios: Partial<VistaPublica> = {}): VistaPublica {
@@ -7,6 +7,7 @@ export function vistaDePrueba(cambios: Partial<VistaPublica> = {}): VistaPublica
     fase: { tipo: 'jugando' },
     ronda: 1,
     contrato: { trios: 2, escalas: 0 },
+    contratos: CONTRATOS,
     jugadorId: 'j1',
     mano: [
       { id: 'corazones-7-1', tipo: 'normal', palo: 'corazones', numero: 7 },

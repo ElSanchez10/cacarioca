@@ -28,23 +28,18 @@ export function numerosDe(combinacion: Combinacion): Numero[] {
 }
 
 /**
- * Escala de las 13 cartas, del As a la K, sin repetir número. La real es de un solo palo y sin
- * comodines; en la sucia los palos se mezclan y los comodines ocupan los números que faltan.
- * Devuelve las cartas en orden.
+ * Escala de las 13 cartas, del As a la K, sin repetir número ni comodines. La real es de un solo
+ * palo; en la sucia los palos se mezclan. Devuelve las cartas en orden.
  */
 export function formarLarga(cartas: readonly Carta[], larga: TipoLarga): Combinacion | null {
   if (cartas.length !== MAX_ESCALA) return null;
   const { normales, comodines } = separar(cartas);
   const porNumero = new Map<Numero, CartaNormal>(normales.map((c) => [c.numero, c]));
-  if (porNumero.size !== normales.length) return null;
-  if (larga === 'real') {
-    const palo = normales[0]?.palo;
-    if (comodines.length > 0 || normales.some((c) => c.palo !== palo)) return null;
-  }
-  const libres = [...comodines];
+  if (comodines.length > 0 || porNumero.size !== normales.length) return null;
+  if (larga === 'real' && normales.some((c) => c.palo !== normales[0]?.palo)) return null;
   const ordenadas: Carta[] = [];
   for (let n = 1; n <= MAX_ESCALA; n++) {
-    const carta = porNumero.get(n as Numero) ?? libres.shift();
+    const carta = porNumero.get(n as Numero);
     if (!carta) return null;
     ordenadas.push(carta);
   }

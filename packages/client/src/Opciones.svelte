@@ -20,21 +20,28 @@
   /** Cambio enviado; se muestra hasta que el servidor lo confirma o falla. */
   let pendiente = $state<OpcionesSala | null>(null);
   let seccion: HTMLElement | undefined = $state();
+  let casillaTresEscalas: HTMLInputElement | undefined = $state();
 
   const mostradas = $derived(pendiente ?? opciones);
 
   $effect(() => {
     // El cambio pendiente se da por hecho cuando el servidor devuelve esos mismos valores.
-    if (pendiente && pendiente.segundosTurno === opciones.segundosTurno) {
+    if (
+      pendiente &&
+      pendiente.segundosTurno === opciones.segundosTurno &&
+      pendiente.tresEscalas === opciones.tresEscalas
+    ) {
       pendiente = null;
     }
   });
 
   /** Deja cada control con el valor mostrado, aunque el navegador ya lo haya cambiado. */
   function sincronizar() {
-    for (const control of seccion?.querySelectorAll('input') ?? []) {
+    for (const control of seccion?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ??
+      []) {
       control.checked = String(mostradas.segundosTurno) === control.value;
     }
+    if (casillaTresEscalas) casillaTresEscalas.checked = mostradas.tresEscalas;
   }
 
   async function cambiar(cambio: Partial<OpcionesSala>) {
@@ -71,6 +78,17 @@
         {/each}
       </fieldset>
       <p id="ayuda-tiempo" class="ayuda">{reglasDeSala(mostradas)[0]?.detalle}</p>
+      <label class="casilla" data-opcion="tres-escalas">
+        <input
+          type="checkbox"
+          checked={mostradas.tresEscalas}
+          aria-describedby="ayuda-tres-escalas"
+          bind:this={casillaTresEscalas}
+          onchange={(evento) => cambiar({ tresEscalas: evento.currentTarget.checked })}
+        />
+        Ronda de 3 escalas
+      </label>
+      <p id="ayuda-tres-escalas" class="ayuda">{reglasDeSala(mostradas)[1]?.detalle}</p>
     </div>
     {#if error}
       <p id="error-opciones" class="mensaje-error" role="alert">{error}</p>
@@ -156,6 +174,28 @@
   .tiempo:has(input:focus-visible) {
     outline: var(--grosor-foco) solid var(--color-foco);
     outline-offset: 2px;
+  }
+
+  .casilla {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-2);
+    min-height: var(--alto-control);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .casilla input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--color-primario);
+    cursor: pointer;
+  }
+
+  .opciones[aria-busy='true'] .casilla {
+    opacity: 0.7;
+    cursor: progress;
   }
 
   .opciones-resumen {

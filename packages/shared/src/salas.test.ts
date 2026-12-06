@@ -63,12 +63,20 @@ describe('esquemas de eventos de sala', () => {
     expect(chat.parse([{ texto: '¡hola! 👍' }])).toEqual([{ texto: '¡hola! 👍' }]);
   });
 
-  it('acepta solo opciones completas con tiempo de 15, 30 o 60 segundos', () => {
+  it('acepta solo tiempos de 15, 30 o 60 segundos y, sin indicarla, juega la ronda de 3 escalas', () => {
     const opciones = ESQUEMAS_EVENTOS['sala:opciones'];
     for (const segundosTurno of [15, 30, 60]) {
-      expect(opciones.parse([{ segundosTurno }])).toEqual([{ segundosTurno }]);
+      expect(opciones.parse([{ segundosTurno }])).toEqual([{ segundosTurno, tresEscalas: true }]);
     }
-    for (const datos of [{ segundosTurno: 45 }, { segundosTurno: '30' }, {}]) {
+    expect(opciones.parse([{ segundosTurno: 0, tresEscalas: false }])).toEqual([
+      { segundosTurno: 0, tresEscalas: false },
+    ]);
+    for (const datos of [
+      { segundosTurno: 45 },
+      { segundosTurno: '30' },
+      {},
+      { segundosTurno: 0, tresEscalas: 'no' },
+    ]) {
       expect(opciones.safeParse([datos]).success).toBe(false);
     }
   });

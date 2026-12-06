@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CONTRATOS, type VistaPublica } from '@cacarioca/shared';
+  import { type VistaPublica } from '@cacarioca/shared';
   import { textoContrato } from './textos.js';
 
   let { vista }: { vista: VistaPublica } = $props();
@@ -24,7 +24,7 @@
       </tr>
     </thead>
     <tbody>
-      {#each CONTRATOS as contrato, i (i)}
+      {#each vista.contratos as contrato, i (i)}
         <tr class={[i + 1 === vista.ronda && 'marcador-actual']}>
           <th scope="row">
             {i + 1}<span class="marcador-contrato">{textoContrato(contrato)}</span>

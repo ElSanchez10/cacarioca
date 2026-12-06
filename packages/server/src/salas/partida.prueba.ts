@@ -1,4 +1,4 @@
-import { RONDAS, type Carta, type Estado } from '@cacarioca/engine';
+import { type Carta, type Estado } from '@cacarioca/engine';
 
 const CINCO: Carta = { id: 'picas-5-1', tipo: 'normal', palo: 'picas', numero: 5 };
 
@@ -10,7 +10,7 @@ const CINCO: Carta = { id: 'picas-5-1', tipo: 'normal', palo: 'picas', numero: 5
 export function aUnPasoDelFinal(partida: Estado, ganadorId: string) {
   const estado: Estado = {
     ...partida,
-    ronda: RONDAS,
+    ronda: partida.contratos.length,
     paso: 'jugar',
     turno: partida.jugadores.findIndex((j) => j.id === ganadorId),
     jugadores: partida.jugadores.map((j) =>

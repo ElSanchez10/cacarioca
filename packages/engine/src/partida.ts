@@ -1,6 +1,6 @@
 import { barajasPara, crearMazo } from './mazo.js';
 import { barajar, crearRng } from './rng.js';
-import { CARTAS_POR_JUGADOR } from './rondas.js';
+import { CARTAS_POR_JUGADOR, contratosDePartida } from './rondas.js';
 import type {
   Carta,
   ConfigPartida,
@@ -28,12 +28,13 @@ function sacar(mazo: Carta[]): Carta {
 
 /**
  * Baraja y reparte la ronda indicada: 12 cartas a cada jugador y una al pozo, que no puede ser
- * comodín. Conserva los puntos, limpia la mesa y los turnos jugados y da el turno al jugador que toca según la ronda.
+ * comodín. Sin `comodines`, el mazo se arma sin ellos. Conserva los puntos, limpia la mesa y los turnos jugados y da el turno al jugador que toca según la ronda.
  */
 export function repartirRonda(
   jugadores: readonly Jugador[],
   ronda: number,
   rng: EstadoRng,
+  comodines = true,
 ): Pick<
   Estado,
   | 'ronda'
@@ -47,7 +48,7 @@ export function repartirRonda(
   | 'rebarajadas'
   | 'rng'
 > {
-  const barajado = barajar(crearMazo(barajasPara(jugadores.length)), rng);
+  const barajado = barajar(crearMazo(barajasPara(jugadores.length), comodines), rng);
   const mazo = barajado.elementos;
 
   const manos: Carta[][] = jugadores.map(() => []);
@@ -93,6 +94,7 @@ export function iniciarPartida(config: ConfigPartida): Resultado<Estado> {
     valor: {
       version: 0,
       fase: { tipo: 'jugando' },
+      contratos: contratosDePartida(config.tresEscalas),
       resultados: [],
       ...repartirRonda(jugadores, 1, crearRng(config.semilla)),
     },

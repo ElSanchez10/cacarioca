@@ -120,6 +120,13 @@ export function reglasDeSala(
           ? 'Cada uno se toma el tiempo que quiera; si alguien se desconecta, el servidor juega por él'
           : 'Si no juegas a tiempo, el servidor juega por ti',
     },
+    {
+      nombre: 'Ronda de 3 escalas',
+      valor: opciones.tresEscalas ? 'Sí' : 'No',
+      detalle: opciones.tresEscalas
+        ? 'Se juegan las 9 rondas'
+        : 'Se salta la ronda de 3 escalas: la partida tiene 8 rondas',
+    },
   ];
 }
 

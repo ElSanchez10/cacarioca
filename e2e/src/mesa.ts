@@ -191,9 +191,13 @@ export function cartasOcultasEn(evento: string, datos: unknown): string[] {
   return cartasEn(datos);
 }
 
-/** Cartas del mazo según los jugadores: 108 hasta 4 y 162 con 5 o 6. */
-export function totalCartas(jugadores: number): number {
-  return jugadores <= 4 ? 108 : 162;
+/**
+ * Cartas del mazo según los jugadores: 108 hasta 4 y 162 con 5 o 6; sin comodines, 4 o 6 menos.
+ */
+export function totalCartas(jugadores: number, comodines = true): number {
+  const total = jugadores <= 4 ? 108 : 162;
+  if (comodines) return total;
+  return total - (jugadores <= 4 ? 4 : 6);
 }
 
 /** Lo que una vista no debe mostrar: otro jugador, cantidades que no cuadran o versiones salteadas. */
@@ -216,7 +220,7 @@ export function problemasDeVista(jugador: JugadorDePrueba, vista: VistaPublica):
     vista.cartasMazo +
     vista.cartasPozo +
     vista.juegos.reduce((suma, j) => suma + j.cartas.length, 0);
-  if (total !== totalCartas(vista.jugadores.length)) {
+  if (total !== totalCartas(vista.jugadores.length, !vista.contrato.larga)) {
     problemas.push(`${prefijo}: suma ${total} cartas`);
   }
   return problemas;
