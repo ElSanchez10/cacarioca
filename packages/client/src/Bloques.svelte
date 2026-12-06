@@ -1,11 +1,14 @@
 <script lang="ts">
   import { comodinEnPunta, type Carta as TipoCarta, type Punta } from '@cacarioca/shared';
   import Carta from './Carta.svelte';
-  import { bloqueListo, cartasDelBloque, nombreBloque, type Bloque } from './bloques.js';
+  import {
+    LARGO_BLOQUE,
+    bloqueListo,
+    cartasDelBloque,
+    nombreBloque,
+    type Bloque,
+  } from './bloques.js';
   import { nombreCarta } from './textos.js';
-
-  /** Cartas que pide cada tipo de bloque. */
-  const MINIMO: Record<Bloque['tipo'], number> = { trio: 3, escala: 4, larga: 13 };
 
   let {
     bloques,
@@ -49,7 +52,7 @@
     {@const nombre = nombreBloque(bloques, i)}
     {@const listo = bloqueListo(bloque, porId)}
     {@const cartas = cartasDelBloque(bloque, porId)}
-    {@const huecos = Math.max(MINIMO[bloque.tipo] - cartas.length, listo ? 0 : 1)}
+    {@const huecos = Math.max(LARGO_BLOQUE[bloque.tipo] - cartas.length, listo ? 0 : 1)}
     <div
       class={[
         'bloque',
@@ -79,7 +82,11 @@
       <p class="bloque-cabecera">
         <span class="bloque-nombre">{nombre}</span>
         <span class="bloque-estado">
-          {listo ? '✓ Listo' : elegidas > 0 ? '+ Poner' : `${cartas.length}/${MINIMO[bloque.tipo]}`}
+          {listo
+            ? '✓ Listo'
+            : elegidas > 0
+              ? '+ Poner'
+              : `${cartas.length}/${LARGO_BLOQUE[bloque.tipo]}`}
         </span>
       </p>
       <span class="bloque-cartas" style:--n={cartas.length + huecos}>

@@ -196,7 +196,7 @@ describe('textos de la mesa', () => {
       motivoBajada({ ok: false, error: 'CONTRATO_INCOMPLETO', trios: 1, escalas: 1 }, contrato),
     ).toBe('Tus grupos forman 1 trío y 1 escala; la ronda pide 2 tríos');
     expect(motivoBajada({ ok: false, error: 'COMBINACION_INVALIDA', grupo: 1 }, contrato)).toBe(
-      'El grupo 2 no es un trío ni una escala',
+      'El grupo 2 no es un trío de 3 cartas ni una escala de 4',
     );
   });
 });

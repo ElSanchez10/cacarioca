@@ -92,6 +92,15 @@ describe('EstadoPartida', () => {
     expect(partida.segundosRestantes()).toBe(0);
   });
 
+  it('un turno sin límite borra el temporizador anterior', () => {
+    const { falso, partida } = crear();
+
+    falso.recibir('partida:temporizador', { jugadorId: 'j1', version: 4, restanteMs: 10_000 });
+    falso.recibir('partida:temporizador', { jugadorId: 'j2', version: 5, restanteMs: null });
+
+    expect(partida.segundosRestantes()).toBeNull();
+  });
+
   it('los eventos que no se anuncian no cambian la última jugada', () => {
     const { falso, partida } = crear();
 

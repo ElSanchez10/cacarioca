@@ -71,6 +71,30 @@ describe('validarBajada', () => {
     ).toEqual({ ok: false, error: 'COMBINACION_INVALIDA', grupo: 1 });
   });
 
+  it('al bajarse, el trío lleva exactamente 3 cartas y la escala exactamente 4', () => {
+    expect(
+      validarBajada(
+        mano,
+        [{ cartaIds: ids(0, 1, 2, 5) }, { cartaIds: ids(6, 7, 8, 9) }],
+        contratoDe(2),
+      ),
+    ).toEqual({ ok: false, error: 'COMBINACION_INVALIDA', grupo: 0 });
+    expect(
+      validarBajada(
+        mano,
+        [{ cartaIds: ids(0, 1, 2) }, { cartaIds: ids(6, 7, 8, 9, 5) }],
+        contratoDe(2),
+      ),
+    ).toEqual({ ok: false, error: 'COMBINACION_INVALIDA', grupo: 1 });
+    expect(
+      validarBajada(
+        mano,
+        [{ cartaIds: ids(0, 1, 2) }, { cartaIds: ids(6, 7, 8, 9) }],
+        contratoDe(2),
+      ).ok,
+    ).toBe(true);
+  });
+
   it('cuenta los tríos y escalas que no cumplen el contrato', () => {
     expect(
       validarBajada(

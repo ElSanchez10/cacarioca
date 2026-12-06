@@ -1019,11 +1019,39 @@ describe('salas por Socket.IO', () => {
         reloj.avanzar(9 * 60_000);
         for (const { cliente } of jugadores) await sincronizar(cliente);
 
-        expect(recibidos).toEqual([[], []]);
+        const sinLimite = { jugadorId: vista!.turnoDe, version: vista!.version, restanteMs: null };
+        expect(recibidos).toEqual([[sinLimite], [sinLimite]]);
         expect(salas.obtener(codigo)?.partida?.version).toBe(vista!.version);
       });
 
-      it('sin límite, quien se desconecta en su turno tiene 3 segundos', async () => {
+      it('sin límite, quien vuelve en su turno deja de tener tiempo', async () => {
+        await iniciar({ semilla: () => 'sin-limite-vuelve' });
+        const { codigo, jugadores } = await mesa('Ana', 'Beto');
+        const [vista] = await empezar(jugadores);
+        const actor = enTurno(jugadores, vista!);
+        const testigo = siguiente(jugadores, actor);
+        const desconectado = new Promise((resolve) =>
+          testigo.cliente.once('jugador:desconectado', resolve),
+        );
+        actor.cliente.disconnect();
+        await desconectado;
+        await sincronizar(testigo.cliente);
+        const delTestigo = avisos(testigo.cliente);
+        reloj.avanzar(5_000);
+
+        const nueva = await nuevoCliente();
+        await nueva.emitWithAck('sala:reconectar', { codigo, token: actor.token });
+        await sincronizar(nueva);
+        await sincronizar(testigo.cliente);
+        reloj.avanzar(9 * 60_000);
+
+        expect(delTestigo).toEqual([
+          { jugadorId: actor.jugadorId, version: vista!.version, restanteMs: null },
+        ]);
+        expect(salas.obtener(codigo)?.partida?.version).toBe(vista!.version);
+      });
+
+      it('sin límite, quien se desconecta en su turno tiene 20 segundos', async () => {
         await iniciar({ semilla: () => 'sin-limite-desconecta' });
         const { codigo, jugadores } = await mesa('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
@@ -1039,9 +1067,9 @@ describe('salas por Socket.IO', () => {
         await sincronizar(testigo.cliente);
 
         expect(recibidos).toEqual([
-          { jugadorId: actor.jugadorId, version: vista!.version, restanteMs: 3_000 },
+          { jugadorId: actor.jugadorId, version: vista!.version, restanteMs: 20_000 },
         ]);
-        reloj.avanzar(3_000);
+        reloj.avanzar(20_000);
         expect((await vistaDesde(testigo, vista!.version + 2)).turnoDe).toBe(testigo.jugadorId);
         expect(salas.obtener(codigo)?.partida).not.toBeNull();
       });
@@ -1127,7 +1155,7 @@ describe('salas por Socket.IO', () => {
         });
       });
 
-      it('quien se desconecta en su turno tiene a lo sumo 3 segundos más', async () => {
+      it('quien se desconecta en su turno tiene a lo sumo 20 segundos más', async () => {
         await iniciar({ semilla: () => 'corta' });
         const { codigo, jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
@@ -1143,14 +1171,14 @@ describe('salas por Socket.IO', () => {
         await desconectado;
         await sincronizar(testigo.cliente);
 
-        expect(recibidos).toEqual([{ jugadorId: actor.jugadorId, version, restanteMs: 3_000 }]);
-        reloj.avanzar(2_999);
+        expect(recibidos).toEqual([{ jugadorId: actor.jugadorId, version, restanteMs: 20_000 }]);
+        reloj.avanzar(19_999);
         expect(salas.obtener(codigo)?.partida?.version).toBe(version);
         reloj.avanzar(1);
         expect((await vistaDesde(testigo, version + 2)).turnoDe).toBe(testigo.jugadorId);
       });
 
-      it('si le quedaban menos de 3 segundos al desconectarse, conserva lo que le quedaba', async () => {
+      it('si le quedaban menos de 20 segundos al desconectarse, conserva lo que le quedaba', async () => {
         await iniciar({ semilla: () => 'menos' });
         const { jugadores } = await mesaConTiempo('Ana', 'Beto');
         const [vista] = await empezar(jugadores);
@@ -1171,7 +1199,7 @@ describe('salas por Socket.IO', () => {
         ]);
       });
 
-      it('el turno de un jugador desconectado dura 3 segundos', async () => {
+      it('el turno de un jugador desconectado dura 20 segundos', async () => {
         await iniciar({ semilla: () => 'ausente' });
         const { jugadores } = await mesaConTiempo('Ana', 'Beto', 'Caro');
         const [vista] = await empezar(jugadores);
@@ -1206,9 +1234,9 @@ describe('salas por Socket.IO', () => {
         expect(recibidos.at(-1)).toEqual({
           jugadorId: ausente.jugadorId,
           version,
-          restanteMs: 3_000,
+          restanteMs: 20_000,
         });
-        reloj.avanzar(3_000);
+        reloj.avanzar(20_000);
         expect((await vistaDesde(actor, version + 2)).turnoDe).toBe(tercero.jugadorId);
         await sincronizar(actor.cliente);
         expect(recibidos.at(-1)).toEqual({
@@ -1239,10 +1267,9 @@ describe('salas por Socket.IO', () => {
         await sincronizar(nueva);
         await sincronizar(testigo.cliente);
 
-        expect(propios).toEqual([
-          { jugadorId: actor.jugadorId, version: vista!.version, restanteMs: 2_000 },
-        ]);
-        expect(delTestigo).toEqual([]);
+        const aviso = { jugadorId: actor.jugadorId, version: vista!.version, restanteMs: 19_000 };
+        expect(propios).toEqual([aviso]);
+        expect(delTestigo).toEqual([aviso]);
       });
 
       it('sin nadie conectado la partida se pausa y sigue cuando alguien vuelve', async () => {
@@ -1269,8 +1296,8 @@ describe('salas por Socket.IO', () => {
         const recibidos = avisos(nueva);
         await nueva.emitWithAck('sala:reconectar', { codigo, token: testigo.token });
         await sincronizar(nueva);
-        expect(recibidos).toEqual([{ jugadorId: actor.jugadorId, version, restanteMs: 3_000 }]);
-        reloj.avanzar(3_000);
+        expect(recibidos).toEqual([{ jugadorId: actor.jugadorId, version, restanteMs: 20_000 }]);
+        reloj.avanzar(20_000);
         expect(salas.obtener(codigo)?.partida?.version).toBe(version + 2);
       });
 

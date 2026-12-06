@@ -174,7 +174,7 @@ export function motivoBajada(resultado: ResultadoBajada, contrato: Contrato): st
     case 'CARTA_NO_ESTA_EN_MANO':
       return 'Alguna carta de tus grupos ya no está en tu mano';
     case 'COMBINACION_INVALIDA':
-      return `El grupo ${resultado.grupo + 1} no es un trío ni una escala`;
+      return `El grupo ${resultado.grupo + 1} no es un trío de 3 cartas ni una escala de 4`;
     case 'CONTRATO_INCOMPLETO':
       if (resultado.trios === 0 && resultado.escalas === 0) {
         return `Arma los grupos del contrato: ${textoContrato(contrato)}`;

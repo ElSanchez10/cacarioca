@@ -31,7 +31,7 @@ Reglas puras de la Carioca, sin Node, DOM ni red:
 - `repartirRonda(jugadores, ronda, rng)` baraja, da 12 cartas a cada uno y abre el pozo con una carta que no sea comodín. La ronda 1 la empieza el primero de la lista y cada ronda siguiente, el que sigue.
 - `aplicar(estado, jugadorId, accion)` es el reducer. Devuelve un `Resultado`: `{ ok: true, valor: { estado, eventos } }` o `{ ok: false, error }` con un `CodigoError`. Nunca modifica lo que recibe y cada acción aceptada sube la versión en 1.
 - **Turno:** primero se roba (`robar_mazo` o `robar_pozo`, solo la carta de arriba) y después se juega:
-  - `bajarse { grupos }`: el contrato exacto de la ronda, nunca en el primer turno propio;
+  - `bajarse { grupos }`: el contrato exacto de la ronda, con tríos de 3 cartas y escalas de 4 (salvo la de 13), nunca en el primer turno propio;
   - `acomodar { cartaId, juegoId, punta? }`: solo quien ya se bajó, desde su turno siguiente, en cualquier juego de la mesa;
   - `botar { cartaId }`: termina el turno. Un comodín solo se bota si es lo único que queda en la mano.
 - **Mazo agotado:** se rebaraja el pozo menos su carta de arriba. Si se acaba después de rebarajarlo `REBARAJADAS_MAXIMAS` veces, la ronda se cierra sin ganador y todos suman su mano.
@@ -59,7 +59,7 @@ Reglas puras de la Carioca, sin Node, DOM ni red:
   2. `partida:vista` a cada jugador, por una room con su id;
   3. mientras la partida sigue, `partida:temporizador`; si terminó la última ronda, `sala:estado` con la sala de vuelta en la espera y la revancha abierta.
 - **Tiempos** con un reloj inyectable (`src/reloj.ts`), para probarlos sin esperas reales:
-  - el turno dura lo que elige la sala (por defecto, sin límite: sin temporizador), o 3 s si quien debe actuar está desconectado; al vencer, se aplica la acción automática (robar del mazo y botar), hasta que pase el turno o se cierre la ronda;
+  - el turno dura lo que elige la sala (por defecto, sin límite: sin temporizador), o 20 s si quien debe actuar está desconectado; al vencer, se aplica la acción automática (robar del mazo y botar), hasta que pase el turno o se cierre la ronda;
   - entre rondas corre una pausa de 10 s con el marcador a la vista; al vencer se reparte la ronda siguiente (cualquier jugador puede pedirla antes con `siguiente_ronda`);
   - en la sala de espera, el asiento de un desconectado se reserva 60 s;
   - una sala en la que ningún jugador envía nada durante 10 minutos se elimina (las acciones automáticas no cuentan).
@@ -106,7 +106,7 @@ Definido en `packages/shared/src/salas.ts`. Las acciones del cliente llevan siem
   - últimas jugadas;
   - juegos de la mesa agrupados por jugador (`Juegos.svelte`); con una carta elegida, los juegos donde cabe se iluminan con un botón por punta y los demás se atenúan;
   - la mano (`Mano.svelte`), que se ordena por número o por palo; las cartas se enciman para caber en el ancho y pasan a dos filas cuando en una quedarían muy tapadas;
-  - bloques del contrato (`Bloques.svelte`, lógica en `bloques.ts`): una bandeja por cada trío y escala de la ronda, sobre la mano, con un hueco por carta. Se llenan eligiendo cartas y tocando la bandeja, arrastrándolas o con «Armar mi contrato» (la `bajada` de la vista). Cada bloque se valida con `formarTrio` o `formarEscala` del motor, reexportados por `shared`, y se marca en verde con «✓ Listo». «Bajarme» se habilita cuando además `validarBajada` acepta los grupos; si no, se dice qué falta. Si el comodín de una escala cabe en las dos puntas, se elige cuál. Los bloques viven solo en el navegador;
+  - bloques del contrato (`Bloques.svelte`, lógica en `bloques.ts`): una bandeja por cada trío y escala de la ronda, sobre la mano, con un hueco por carta. Se llenan eligiendo cartas y tocando la bandeja, arrastrándolas o con «Armar mi contrato» (la `bajada` de la vista). Cada bloque se valida con `formarTrio` o `formarEscala` del motor, reexportados por `shared`, y con su largo exacto (3 o 4), y se marca en verde con «✓ Listo». «Bajarme» se habilita cuando además `validarBajada` acepta los grupos; si no, se dice qué falta. Si el comodín de una escala cabe en las dos puntas, se elige cuál. Los bloques viven solo en el navegador;
   - reparto animado al empezar cada ronda (cartas de la mano, dorsos de los rivales y luego el pozo), solo si nadie robó todavía, para no repetirlo al reconectarse;
   - `FinRonda.svelte`: entre rondas, el resultado en una capa encima de la mesa con los puntos; al terminar, el ganador, el marcador y la revancha;
   - `Marcador.svelte`: las 9 rondas con su contrato y los puntos de cada jugador.

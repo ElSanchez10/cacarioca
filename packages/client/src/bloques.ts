@@ -59,10 +59,14 @@ export function cartasDelBloque(bloque: Bloque, porId: ReadonlyMap<string, Carta
   return combinacion && combinacion.tipo === bloque.tipo ? [...combinacion.cartas] : cartas;
 }
 
-/** Si las cartas del bloque forman lo que pide, según el motor. */
+/** Cartas que lleva cada bloque al bajarse. */
+export const LARGO_BLOQUE: Record<TipoJuego, number> = { trio: 3, escala: 4, larga: 13 };
+
+/** Si las cartas del bloque forman lo que pide, con el largo exacto, según el motor. */
 export function bloqueListo(bloque: Bloque, porId: ReadonlyMap<string, Carta>): boolean {
   const cartas = cartasDe(bloque, porId);
   if (cartas.length !== bloque.cartaIds.length) return false;
+  if (cartas.length !== LARGO_BLOQUE[bloque.tipo]) return false;
   return combinacionDe(bloque, cartas)?.tipo === bloque.tipo;
 }
 

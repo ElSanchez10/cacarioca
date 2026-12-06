@@ -33,7 +33,7 @@ const TEXTOS: Record<CodigoErrorSala | CodigoError, string> = {
   PRIMER_TURNO: 'No puedes bajarte en tu primer turno de la ronda',
   YA_TE_BAJASTE: 'Ya te bajaste en esta ronda',
   CONTRATO_INCOMPLETO: 'Tienes que bajar justo lo que pide la ronda',
-  COMBINACION_INVALIDA: 'Uno de los grupos no es un trío ni una escala',
+  COMBINACION_INVALIDA: 'Uno de los grupos no es un trío de 3 cartas ni una escala de 4',
   COMODIN_AL_POZO: 'No puedes botar un comodín',
   NO_TE_HAS_BAJADO: 'Para acomodar primero tienes que bajarte',
   RECIEN_BAJADO: 'Podrás acomodar desde tu próximo turno',

@@ -80,7 +80,8 @@ export class EstadoPartida {
       this.#pendientes.push({ eventos, reparto: false, automatica, vista: null });
     });
     socket.on('partida:temporizador', ({ jugadorId, restanteMs }) => {
-      this.temporizador = { jugadorId, venceEn: this.#ahora() + restanteMs };
+      this.temporizador =
+        restanteMs === null ? null : { jugadorId, venceEn: this.#ahora() + restanteMs };
     });
     socket.on('jugador:desconectado', ({ jugadorId }) =>
       this.#avisarConexion(jugadorId, 'se desconectó'),

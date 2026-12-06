@@ -170,9 +170,15 @@ function tomarDeMano(mano: readonly Carta[], ids: readonly string[]): Carta[] | 
   return cartas;
 }
 
+/** Al bajarse, el trío lleva exactamente 3 cartas y la escala exactamente 4. */
+function largoDeBajada(combinacion: Combinacion): boolean {
+  const largo = combinacion.tipo === 'trio' ? MIN_TRIO : MIN_ESCALA;
+  return combinacion.cartas.length === largo;
+}
+
 /**
- * Comprueba que los grupos usen cartas de la mano sin repetirlas, que cada uno sea un trío o
- * una escala y que juntos cumplan exactamente el contrato. Devuelve las combinaciones en el
+ * Comprueba que los grupos usen cartas de la mano sin repetirlas, que cada uno sea un trío de 3
+ * o una escala de 4 y que juntos cumplan exactamente el contrato. Devuelve las combinaciones en el
  * orden de los grupos.
  */
 export function validarBajada(
@@ -201,7 +207,8 @@ export function validarBajada(
   }
   for (const [grupo, { cartaIds, punta }] of grupos.entries()) {
     const combinacion = formarCombinacion(tomarDeMano(mano, cartaIds) ?? [], punta);
-    if (!combinacion) return { ok: false, error: 'COMBINACION_INVALIDA', grupo };
+    if (!combinacion || !largoDeBajada(combinacion))
+      return { ok: false, error: 'COMBINACION_INVALIDA', grupo };
     combinaciones.push(combinacion);
   }
   const trios = combinaciones.filter((c) => c.tipo === 'trio').length;

@@ -21,7 +21,7 @@ export interface Tiempos {
 }
 
 export const TIEMPOS_POR_DEFECTO: Tiempos = {
-  esperaCorta: 3_000,
+  esperaCorta: 20_000,
   reserva: 60_000,
   inactividad: 10 * 60_000,
   pausaRonda: 10_000,
@@ -144,12 +144,23 @@ export function registrarSalas(
    */
   function armarTurno(sala: Sala, maximo = Infinity): void {
     const nombre = `${sala.codigo}:turno`;
-    const automatica = sala.partida && accionAutomatica(sala.partida);
-    if (!automatica || !sala.jugadores.some((j) => j.conectado)) return alarmas.cancelar(nombre);
+    const partida = sala.partida;
+    const automatica = partida && accionAutomatica(partida);
+    if (!partida || !automatica || !sala.jugadores.some((j) => j.conectado)) {
+      return alarmas.cancelar(nombre);
+    }
     const conectado = sala.jugadores.find((j) => j.id === automatica.jugadorId)?.conectado;
     const turno = sala.opciones.segundosTurno * 1_000;
-    const entreRondas = sala.partida?.fase.tipo === 'ronda_terminada';
-    if (!entreRondas && conectado && turno === 0) return alarmas.cancelar(nombre);
+    const entreRondas = partida.fase.tipo === 'ronda_terminada';
+    if (!entreRondas && conectado && turno === 0) {
+      alarmas.cancelar(nombre);
+      io.to(sala.codigo).emit('partida:temporizador', {
+        jugadorId: automatica.jugadorId,
+        version: partida.version,
+        restanteMs: null,
+      });
+      return;
+    }
     const espera = Math.min(
       entreRondas ? tiempos.pausaRonda : conectado ? turno : tiempos.esperaCorta,
       maximo,
@@ -361,7 +372,11 @@ export function registrarSalas(
         socket.emit('chat:historial', sala.chat);
         if (!sala.partida) return;
         enviarVista(sala.partida, jugador.id);
-        if (alarmas.restante(`${sala.codigo}:turno`) === undefined) armarTurno(sala);
+        const restante = alarmas.restante(`${sala.codigo}:turno`);
+        if (restante === undefined) armarTurno(sala);
+        // Quien vuelve en su turno recupera el tiempo de la sala, sin pasar de lo que le quedaba.
+        else if (accionAutomatica(sala.partida)?.jugadorId === jugador.id)
+          armarTurno(sala, restante);
         else avisarTemporizador(sala, jugador.id);
       }),
     );

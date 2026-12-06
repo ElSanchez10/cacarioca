@@ -107,7 +107,7 @@ describe('resiliencia por red', () => {
         );
         const robo = actor.vista!.paso === 'robar' ? [['robo_mazo']] : [];
 
-        const vista = await reconectar(mesa, actor, salida, 3_500);
+        const vista = await reconectar(mesa, actor, salida, 20_500);
         await sincronizar(mesa);
 
         expect(automaticas).toEqual([...robo, ['boto', 'turno']]);

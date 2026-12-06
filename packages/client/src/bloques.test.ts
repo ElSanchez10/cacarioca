@@ -48,6 +48,15 @@ describe('bloques', () => {
     expect(bloqueListo({ tipo: 'trio', cartaIds: [] }, porId)).toBe(false);
   });
 
+  it('un bloque con más cartas de las que lleva al bajarse no está listo', () => {
+    expect(
+      bloqueListo(
+        { tipo: 'trio', cartaIds: ['picas-7', 'corazones-7', 'diamantes-7', 'comodin-1'] },
+        porId,
+      ),
+    ).toBe(false);
+  });
+
   it('una escala está lista solo en un bloque de escala, y se muestra en orden', () => {
     const escala = {
       tipo: 'escala' as const,

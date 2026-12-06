@@ -162,11 +162,14 @@ export interface ServerToClientEvents {
     eventos: readonly Evento[];
     automatica: boolean;
   }) => void;
-  /** Tiempo que le queda a `jugadorId` para actuar, medido al enviar la partida en `version`. */
+  /**
+   * Tiempo que le queda a `jugadorId` para actuar, medido al enviar la partida en `version`;
+   * `null` si su turno no tiene límite.
+   */
   'partida:temporizador': (datos: {
     jugadorId: string;
     version: number;
-    restanteMs: number;
+    restanteMs: number | null;
   }) => void;
   'partida:cancelada': (datos: { jugadorId: string }) => void;
 }
