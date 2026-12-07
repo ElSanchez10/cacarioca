@@ -112,6 +112,28 @@ describe('turno', () => {
     expect(aplicar(estado, 'a', { tipo: 'robar_pozo' }).ok).toBe(true);
   });
 
+  it('quien ya se bajó no puede robar del pozo', () => {
+    const estado = estadoDePrueba(
+      {},
+      { pozo: cartas('3♠ 9♥') },
+      { a: { bajado: true, turnos: 2 } },
+    );
+    expect(aplicar(estado, 'a', { tipo: 'robar_pozo' })).toEqual({
+      ok: false,
+      error: 'YA_TE_BAJASTE',
+    });
+    expect(aplicar(estado, 'a', { tipo: 'robar_mazo' }).ok).toBe(true);
+  });
+
+  it('quien ya se bajó roba del pozo si el mazo no alcanza', () => {
+    const estado = estadoDePrueba(
+      {},
+      { mazo: [], pozo: cartas('2♠') },
+      { a: { bajado: true, turnos: 2 } },
+    );
+    expect(aplicar(estado, 'a', { tipo: 'robar_pozo' }).ok).toBe(true);
+  });
+
   it('botar deja la carta en el pozo y pasa el turno al siguiente, que debe robar', () => {
     const estado = listaParaJugar('7♠ 8♥');
     const [siete] = mano(estado, 'a');

@@ -143,17 +143,43 @@ describe('Inicio', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('sin conexión muestra el aviso de reconexión hasta que vuelve', () => {
-    const { falso } = montar();
-    const aviso = 'Sin conexión con el servidor. Reintentando…';
+  it('un corte de más de 2 segundos muestra el aviso de reconexión hasta que vuelve', () => {
+    vi.useFakeTimers();
+    try {
+      const { falso } = montar();
+      const aviso = 'Sin conexión con el servidor. Reintentando…';
 
-    falso.recibir('connect_error');
-    flushSync();
-    expect(screen.getByText(aviso)).toBeTruthy();
-    falso.recibir('connect');
-    flushSync();
+      falso.recibir('connect_error');
+      vi.advanceTimersByTime(1_999);
+      flushSync();
+      expect(screen.queryByText(aviso)).toBeNull();
+      vi.advanceTimersByTime(1);
+      flushSync();
+      expect(screen.getByText(aviso)).toBeTruthy();
+      falso.recibir('connect');
+      flushSync();
 
-    expect(screen.queryByText(aviso)).toBeNull();
+      expect(screen.queryByText(aviso)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('un corte breve no muestra el aviso de reconexión', () => {
+    vi.useFakeTimers();
+    try {
+      const { falso } = montar();
+
+      falso.recibir('disconnect');
+      vi.advanceTimersByTime(1_500);
+      falso.recibir('connect');
+      vi.advanceTimersByTime(5_000);
+      flushSync();
+
+      expect(screen.queryByText('Sin conexión con el servidor. Reintentando…')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('mientras vuelve a entrar con la sesión guardada, el inicio queda deshabilitado', async () => {

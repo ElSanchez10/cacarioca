@@ -40,7 +40,7 @@ Se juega con baraja inglesa y comodines: 2 barajas y 4 comodines (108 cartas) ha
 - **Escala real** (ronda 9): las 13 cartas del As a la K, de un solo palo y sin comodines.
 - En esas dos rondas se reparten 12 cartas: la robada completa la 13.ª y quien se baja con su escala sale y gana la ronda en ese momento.
 
-**Turno.** Primero se roba la carta de arriba del mazo o del pozo. Después:
+**Turno.** Primero se roba la carta de arriba del mazo o del pozo; quien ya se bajó solo roba del mazo (del pozo únicamente si el mazo no alcanza). Después:
 
 - **Bajarse:** se bajan juntas todas las combinaciones del contrato, ni más ni menos. No se puede en el primer turno propio de la ronda. La mesa ofrece «Armar mi contrato» cuando la mano alcanza.
 - **Acomodar:** quien ya se bajó, desde su turno siguiente, puede dejar cartas en cualquier juego de la mesa, propio o ajeno.
@@ -50,7 +50,7 @@ Si el mazo se acaba, se rebaraja el pozo menos su carta de arriba. Si vuelve a a
 
 **Fin de ronda y puntaje.** La ronda termina cuando alguien se queda sin cartas, al botar o al acomodar la última. Quien sale suma 0; los demás suman lo que les queda en la mano: del 2 al 9, su número; 10, J, Q y K, 10; el As, 20; el comodín, 30. Tras la última ronda gana quien tiene menos puntos; en empate, quien ganó más rondas.
 
-**Tiempo.** Por defecto el turno no tiene límite. Si el anfitrión elige un tiempo y a alguien se le acaba, o si quien tiene el turno se desconecta (20 segundos), el servidor roba del mazo y bota por él la carta que más puntos vale (nunca un comodín si tiene otra); no se baja ni acomoda. Entre rondas hay una pausa de 10 segundos con el resultado a la vista; «Siguiente ronda» la salta.
+**Tiempo.** Por defecto el turno no tiene límite. Si el anfitrión elige un tiempo y a alguien se le acaba, o si quien tiene el turno se desconecta (20 segundos, contados tras 8 de gracia para que cambiar de app en el teléfono no lo saque), el servidor roba del mazo y bota por él la carta que más puntos vale (nunca un comodín si tiene otra); no se baja ni acomoda. Entre rondas hay una pausa de 10 segundos con el resultado a la vista; «Siguiente ronda» la salta.
 
 ### En la mesa
 

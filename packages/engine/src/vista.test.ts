@@ -84,6 +84,15 @@ describe('vistaPara', () => {
     });
   });
 
+  it('a quien ya se bajó no le ofrece robar del pozo', () => {
+    const bajado = estadoDePrueba(
+      {},
+      { pozo: cartas('3♠ 9♥') },
+      { a: { bajado: true, turnos: 2 } },
+    );
+    expect(vista(bajado, 'a')).toMatchObject({ puedeRobarMazo: true, puedeRobarPozo: false });
+  });
+
   it('si puede bajarse, ofrece una bajada que el motor acepta', () => {
     const lista = estadoDePrueba(
       { a: '7♠ 7♥ 7♦ K♣ K♦ 🃏 2♠' },

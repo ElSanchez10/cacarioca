@@ -143,6 +143,7 @@ function robarMazo(estado: Estado, jugador: Jugador): Resultado<ResultadoAccion>
 function robarPozo(estado: Estado, jugador: Jugador): Resultado<ResultadoAccion> {
   const carta = estado.pozo[estado.pozo.length - 1];
   if (!carta) return rechazar('POZO_VACIO');
+  if (jugador.bajado && hayMazo(estado)) return rechazar('YA_TE_BAJASTE');
   return aceptar(
     {
       ...estado,
@@ -291,16 +292,23 @@ function esSuTurno(estado: Estado, jugadorId: string): boolean {
   return estado.fase.tipo === 'jugando' && jugadorEnTurno(estado).id === jugadorId;
 }
 
+/** Se puede robar del mazo, aunque haya que rebarajar el pozo para rellenarlo. */
+function hayMazo(estado: Estado): boolean {
+  return estado.mazo.length > 0 || estado.pozo.length > 1;
+}
+
 export function puedeRobarMazo(estado: Estado, jugadorId: string): boolean {
+  return esSuTurno(estado, jugadorId) && estado.paso === 'robar' && hayMazo(estado);
+}
+
+/** Quien ya se bajó solo roba del mazo; del pozo únicamente si el mazo no alcanza. */
+export function puedeRobarPozo(estado: Estado, jugadorId: string): boolean {
   return (
     esSuTurno(estado, jugadorId) &&
     estado.paso === 'robar' &&
-    (estado.mazo.length > 0 || estado.pozo.length > 1)
+    estado.pozo.length > 0 &&
+    !(jugadorEnTurno(estado).bajado && hayMazo(estado))
   );
-}
-
-export function puedeRobarPozo(estado: Estado, jugadorId: string): boolean {
-  return esSuTurno(estado, jugadorId) && estado.paso === 'robar' && estado.pozo.length > 0;
 }
 
 export function puedeBajarse(estado: Estado, jugadorId: string): boolean {

@@ -70,7 +70,11 @@ describe('salas por Socket.IO', () => {
 
   async function iniciar(opciones: OpcionesServidor = {}): Promise<void> {
     reloj = crearRelojFalso();
-    const servidor = crearServidor({ reloj, ...opciones });
+    const servidor = crearServidor({
+      reloj,
+      ...opciones,
+      tiempos: { gracia: 0, ...opciones.tiempos },
+    });
     salas = servidor.salas;
     cerrar = () => new Promise<void>((resolve) => servidor.io.close(() => resolve()));
     await new Promise<void>((resolve) => servidor.servidorHttp.listen(0, resolve));
@@ -366,6 +370,54 @@ describe('salas por Socket.IO', () => {
       revancha: null,
       jugadores: [{ id: unido.jugadorId, nombre: 'Beto', conectado: true }],
     });
+  });
+
+  it('quien pierde la conexión y vuelve dentro de la gracia no se anuncia como desconectado', async () => {
+    await iniciar({ tiempos: { gracia: 8_000 } });
+    const ana = await crearSala('Ana');
+    const beto = await nuevoCliente();
+    const unido = await beto.emitWithAck('sala:unirse', { codigo: ana.codigo, nombre: 'Beto' });
+    if (!unido.ok) throw new Error(unido.error);
+    const avisos: string[] = [];
+    ana.cliente.on('jugador:desconectado', () => avisos.push('desconectado'));
+    ana.cliente.on('jugador:reconectado', () => avisos.push('reconectado'));
+    const antes = reloj.pendientes();
+
+    beto.disconnect();
+    await vi.waitFor(() => expect(reloj.pendientes()).toBe(antes + 1));
+    reloj.avanzar(7_999);
+    const otra = await nuevoCliente();
+    const respuesta = await otra.emitWithAck('sala:reconectar', {
+      codigo: ana.codigo,
+      token: unido.token,
+    });
+    reloj.avanzar(60_000);
+    await sincronizar(ana.cliente);
+
+    expect(respuesta).toEqual(unido);
+    expect(avisos).toEqual([]);
+    expect(salas.obtener(ana.codigo)?.jugadores.map((j) => j.conectado)).toEqual([true, true]);
+  });
+
+  it('quien no vuelve dentro de la gracia queda desconectado al vencer', async () => {
+    await iniciar({ tiempos: { gracia: 8_000 } });
+    const ana = await crearSala('Ana');
+    const beto = await nuevoCliente();
+    const unido = await beto.emitWithAck('sala:unirse', { codigo: ana.codigo, nombre: 'Beto' });
+    if (!unido.ok) throw new Error(unido.error);
+    const desconectado = new Promise((resolve) =>
+      ana.cliente.once('jugador:desconectado', resolve),
+    );
+    const antes = reloj.pendientes();
+
+    beto.disconnect();
+    await vi.waitFor(() => expect(reloj.pendientes()).toBe(antes + 1));
+    reloj.avanzar(7_999);
+    expect(salas.obtener(ana.codigo)?.jugadores[1]?.conectado).toBe(true);
+    reloj.avanzar(1);
+
+    expect(await desconectado).toEqual({ jugadorId: unido.jugadorId });
+    expect(salas.obtener(ana.codigo)?.jugadores[1]?.conectado).toBe(false);
   });
 
   it('en la sala de espera, quien vuelve a tiempo conserva el asiento', async () => {

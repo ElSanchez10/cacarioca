@@ -10,6 +10,8 @@ import { vistaSala, type RegistroSalas, type Sala } from './registro.js';
 
 /** Duraciones en milisegundos. */
 export interface Tiempos {
+  /** Antes de dar por desconectado a quien perdió la conexión; 0 lo da por desconectado al tiro. */
+  gracia: number;
   /** Para actuar en el turno si quien debe hacerlo está desconectado. */
   esperaCorta: number;
   /** Reserva del asiento de un desconectado en la sala de espera. */
@@ -21,6 +23,7 @@ export interface Tiempos {
 }
 
 export const TIEMPOS_POR_DEFECTO: Tiempos = {
+  gracia: 8_000,
   esperaCorta: 20_000,
   reserva: 60_000,
   inactividad: 10 * 60_000,
@@ -258,6 +261,7 @@ export function registrarSalas(
   /** Quita al jugador de la sala; si había partida la cancela. */
   function quitar(codigo: string, jugadorId: string): void {
     alarmas.cancelar(`${codigo}:reserva:${jugadorId}`);
+    alarmas.cancelar(`${codigo}:gracia:${jugadorId}`);
     const enPartida = registro.obtener(codigo)?.partida != null;
     const sala = registro.salir(codigo, jugadorId);
     if (!sala) return alarmas.cancelarPrefijo(`${codigo}:`);
@@ -289,10 +293,7 @@ export function registrarSalas(
    * El asiento queda reservado: en partida se sigue jugando y quien debe actuar tiene a lo sumo
    * la espera corta; en la sala de espera, hasta que venza la reserva.
    */
-  function desconectar(socket: SocketJuego): void {
-    const { codigo, jugadorId } = socket.data;
-    if (codigo === undefined || jugadorId === undefined) return;
-    soltar(socket);
+  function desconectar(codigo: string, jugadorId: string): void {
     const sala = registro.desconectar(codigo, jugadorId);
     if (!sala) return;
     io.to(codigo).emit('jugador:desconectado', { jugadorId });
@@ -302,6 +303,22 @@ export function registrarSalas(
     if (enTurno || !sala.jugadores.some((j) => j.conectado)) {
       armarTurno(sala, alarmas.restante(`${codigo}:turno`));
     }
+  }
+
+  /**
+   * Quien pierde la conexión sigue como conectado durante la gracia, para que volver de otra app
+   * o de un corte breve no se note en la mesa.
+   */
+  function perderConexion(socket: SocketJuego): void {
+    const { codigo, jugadorId } = socket.data;
+    if (codigo === undefined || jugadorId === undefined) return;
+    soltar(socket);
+    if (tiempos.gracia === 0) return desconectar(codigo, jugadorId);
+    alarmas.armar(
+      `${codigo}:gracia:${jugadorId}`,
+      tiempos.gracia,
+      protegido(() => desconectar(codigo, jugadorId)),
+    );
   }
 
   function entrar(socket: SocketJuego, sala: Sala, jugadorId: string): void {
@@ -314,6 +331,7 @@ export function registrarSalas(
   /** El asiento ya no es del jugador: si estaba conectado, se lo avisa y sale de las rooms. */
   function expulsado(codigo: string, jugadorId: string): void {
     alarmas.cancelar(`${codigo}:reserva:${jugadorId}`);
+    alarmas.cancelar(`${codigo}:gracia:${jugadorId}`);
     const socket = conexiones.get(jugadorId);
     if (!socket) return;
     soltar(socket);
@@ -363,11 +381,15 @@ export function registrarSalas(
           soltar(anterior);
           anterior.emit('sesion:reemplazada');
         }
+        const enGracia = alarmas.restante(`${sala.codigo}:gracia:${jugador.id}`) !== undefined;
+        alarmas.cancelar(`${sala.codigo}:gracia:${jugador.id}`);
         alarmas.cancelar(`${sala.codigo}:reserva:${jugador.id}`);
         entrar(socket, sala, jugador.id);
         responder({ ok: true, codigo: sala.codigo, token: jugador.token, jugadorId: jugador.id });
-        // Sin conexión anterior, el asiento estaba desconectado.
-        if (!anterior) io.to(sala.codigo).emit('jugador:reconectado', { jugadorId: jugador.id });
+        // Sin conexión anterior ni gracia en curso, el asiento estaba desconectado.
+        if (!anterior && !enGracia) {
+          io.to(sala.codigo).emit('jugador:reconectado', { jugadorId: jugador.id });
+        }
         difundir(sala);
         socket.emit('chat:historial', sala.chat);
         if (!sala.partida) return;
@@ -484,7 +506,7 @@ export function registrarSalas(
     socket.on(
       'disconnect',
       protegido(() => {
-        desconectar(socket);
+        perderConexion(socket);
       }),
     );
   });

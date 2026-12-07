@@ -30,7 +30,7 @@ Reglas puras de la Carioca, sin Node, DOM ni red:
 - `iniciarPartida({ jugadores, semilla })` crea la partida con los jugadores en orden y un RNG sfc32 con semilla: la misma semilla da la misma partida. Admite de 2 a 6 jugadores.
 - `repartirRonda(jugadores, ronda, rng, comodines)` baraja (sin comodines en las rondas de escala de 13), da 12 cartas a cada uno y abre el pozo con una carta que no sea comodín. La ronda 1 la empieza el primero de la lista y cada ronda siguiente, el que sigue.
 - `aplicar(estado, jugadorId, accion)` es el reducer. Devuelve un `Resultado`: `{ ok: true, valor: { estado, eventos } }` o `{ ok: false, error }` con un `CodigoError`. Nunca modifica lo que recibe y cada acción aceptada sube la versión en 1.
-- **Turno:** primero se roba (`robar_mazo` o `robar_pozo`, solo la carta de arriba) y después se juega:
+- **Turno:** primero se roba (`robar_mazo` o `robar_pozo`, solo la carta de arriba; quien ya se bajó no roba del pozo salvo que el mazo no alcance) y después se juega:
   - `bajarse { grupos }`: el contrato exacto de la ronda, con tríos de 3 cartas y escalas de 4 (salvo la de 13), nunca en el primer turno propio;
   - `acomodar { cartaId, juegoId, punta? }`: solo quien ya se bajó, desde su turno siguiente, en cualquier juego de la mesa;
   - `botar { cartaId }`: termina el turno. Un comodín solo se bota si es lo único que queda en la mano.
@@ -59,11 +59,12 @@ Reglas puras de la Carioca, sin Node, DOM ni red:
   2. `partida:vista` a cada jugador, por una room con su id;
   3. mientras la partida sigue, `partida:temporizador`; si terminó la última ronda, `sala:estado` con la sala de vuelta en la espera y la revancha abierta.
 - **Tiempos** con un reloj inyectable (`src/reloj.ts`), para probarlos sin esperas reales:
+  - quien pierde la conexión sigue como conectado durante 8 s de gracia; si vuelve antes, nadie recibe aviso (cambiar de app en el teléfono corta la conexión);
   - el turno dura lo que elige la sala (por defecto, sin límite: sin temporizador), o 20 s si quien debe actuar está desconectado; al vencer, se aplica la acción automática (robar del mazo y botar), hasta que pase el turno o se cierre la ronda;
   - entre rondas corre una pausa de 10 s con el marcador a la vista; al vencer se reparte la ronda siguiente (cualquier jugador puede pedirla antes con `siguiente_ronda`);
   - en la sala de espera, el asiento de un desconectado se reserva 60 s;
   - una sala en la que ningún jugador envía nada durante 10 minutos se elimina (las acciones automáticas no cuentan).
-- **Sesión:** al entrar, el cliente recibe un token. `sala:reconectar` con ese token recupera el asiento, la vista y el chat. Una conexión nueva reemplaza a la anterior.
+- **Sesión:** al entrar, el cliente recibe un token. `sala:reconectar` con ese token recupera el asiento, la vista y el chat. Una conexión nueva reemplaza a la anterior. Al volver a la pestaña sin conexión, el cliente reintenta al tiro (`conexion.ts`), y el aviso «Sin conexión» aparece solo si el corte dura más de 2 s.
 
 ### Contrato de Socket.IO
 

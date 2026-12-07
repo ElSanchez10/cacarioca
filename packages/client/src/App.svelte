@@ -15,7 +15,7 @@
 </script>
 
 <div class="aviso-conexion" role="status" aria-live="polite" aria-atomic="true">
-  {#if estado.sinConexion}
+  {#if estado.avisoSinConexion}
     <p class="banner">Sin conexión con el servidor. Reintentando…</p>
   {/if}
 </div>

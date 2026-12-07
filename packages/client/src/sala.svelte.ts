@@ -20,6 +20,8 @@ import { EstadoSonido } from './sonido.svelte.js';
 export type SocketSala = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const PLAZO_RESPUESTA_MS = 5_000;
+/** El aviso de que no hay conexión aparece solo si el corte dura más que esto. */
+const DEMORA_AVISO_SIN_CONEXION_MS = 2_000;
 /** Mensajes de chat que se conservan; el servidor guarda los mismos. */
 const MENSAJES_VISIBLES = 50;
 
@@ -41,6 +43,8 @@ export class EstadoSala {
   campoConError = $state<Campo | null>(null);
   enviando = $state(false);
   sinConexion = $state(false);
+  /** Lleva sin conexión más que la demora del aviso. */
+  avisoSinConexion = $state(false);
   /** Código de la invitación con la que se abrió la página; se descarta al entrar a una sala. */
   invitacion = $state('');
   /** Último nombre con el que se entró a una sala. */
@@ -56,6 +60,7 @@ export class EstadoSala {
   readonly sonido: EstadoSonido;
   #socket: SocketSala;
   #sesion: Sesion | null;
+  #demoraAviso: ReturnType<typeof setTimeout> | undefined;
 
   constructor(socket: SocketSala, invitacion = '', sonido = new EstadoSonido()) {
     this.#socket = socket;
@@ -68,15 +73,14 @@ export class EstadoSala {
     this.enviando = this.#sesion !== null;
 
     socket.on('connect', () => {
+      clearTimeout(this.#demoraAviso);
+      this.#demoraAviso = undefined;
       this.sinConexion = false;
+      this.avisoSinConexion = false;
       void this.#reconectar();
     });
-    socket.on('disconnect', () => {
-      this.sinConexion = true;
-    });
-    socket.on('connect_error', () => {
-      this.sinConexion = true;
-    });
+    socket.on('disconnect', () => this.#perderConexion());
+    socket.on('connect_error', () => this.#perderConexion());
     socket.on('sala:estado', (vista) => {
       this.vista = vista;
       this.limpiarError();
@@ -95,6 +99,13 @@ export class EstadoSala {
     socket.on('chat:mensaje', (mensaje) => {
       this.chat = [...this.chat, mensaje].slice(-MENSAJES_VISIBLES);
     });
+  }
+
+  #perderConexion(): void {
+    this.sinConexion = true;
+    this.#demoraAviso ??= setTimeout(() => {
+      this.avisoSinConexion = true;
+    }, DEMORA_AVISO_SIN_CONEXION_MS);
   }
 
   get enSala(): boolean {
